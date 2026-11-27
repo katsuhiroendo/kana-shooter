@@ -2,9 +2,19 @@
 <audio id="bgm" src="assets/neon-night.mp3" preload="auto" loop></audio>
 <main>
 <header class="marquee">
-<h1><span lang="en">KANA <em>SHOOTER</em></span></h1>
-<div class="header-controls"><label class="language-control"><span data-i18n="language">Language</span>
-<select id="language"><option value="en" lang="en">English</option><option value="vi" lang="vi">Tiếng Việt</option><option value="th" lang="th">ไทย</option><option value="ms" lang="ms">Bahasa Melayu</option><option value="id" lang="id">Bahasa Indonesia</option><option value="es" lang="es">Español</option><option value="ja" lang="ja">日本語</option></select></label>
+<h1><i class="fire-sight" aria-hidden="true"></i><span lang="en">KANA <em>SHOOTER</em></span></h1>
+<div class="header-controls">
+<div class="language-control" role="group" aria-labelledby="language-label">
+<span id="language-label" data-i18n="language">Language</span>
+<div class="language-flags">
+<button type="button" data-language="en" lang="en" aria-label="English" title="English" aria-pressed="true"><img src="assets/flags/gb.svg" width="28" height="21" alt=""></button>
+<button type="button" data-language="vi" lang="vi" aria-label="Tiếng Việt" title="Tiếng Việt" aria-pressed="false"><img src="assets/flags/vn.svg" width="28" height="21" alt=""></button>
+<button type="button" data-language="th" lang="th" aria-label="ไทย" title="ไทย" aria-pressed="false"><img src="assets/flags/th.svg" width="28" height="21" alt=""></button>
+<button type="button" data-language="ms" lang="ms" aria-label="Bahasa Melayu" title="Bahasa Melayu" aria-pressed="false"><img src="assets/flags/my.svg" width="28" height="21" alt=""></button>
+<button type="button" data-language="id" lang="id" aria-label="Bahasa Indonesia" title="Bahasa Indonesia" aria-pressed="false"><img src="assets/flags/id.svg" width="28" height="21" alt=""></button>
+<button type="button" data-language="es" lang="es" aria-label="Español" title="Español" aria-pressed="false"><img src="assets/flags/es.svg" width="28" height="21" alt=""></button>
+<button type="button" data-language="ja" lang="ja" aria-label="日本語" title="日本語" aria-pressed="false"><img src="assets/flags/jp.svg" width="28" height="21" alt=""></button>
+</div></div>
 <button id="sound" aria-expanded="false" aria-controls="audio" data-i18n="settings">Settings</button></div>
 </header>
 <section id="audio" class="audio" hidden>
@@ -23,12 +33,17 @@
 <div class="space-art" aria-hidden="true"></div><div class="star-drift" aria-hidden="true"></div><div class="mothership" aria-hidden="true"><i></i></div><div class="defense-line"><span data-i18n="defense">Defense line</span></div><div id="enemies"></div><div id="ship" aria-hidden="true"><i></i><b></b></div><div id="bolts" aria-hidden="true"></div>
 <div id="overlay" class="overlay"><div class="panel"><h2 id="heading">Level 1</h2><p id="details"></p><label id="difficultyLabel"><span data-i18n="difficulty">Difficulty</span> <select id="difficulty"><option value="practice" data-i18n="practice">Practice</option><option value="arcade" data-i18n="arcade">Arcade</option></select></label><button class="primary" id="start">Start</button><button id="wait" hidden data-i18n="wait">Stop auto-start</button></div></div>
 </div>
+<div class="arena-dock">
 <div class="reserve-fleet"><div class="reserve-count" role="status"><span data-i18n="reserves">Reserves</span> <strong id="lives">5</strong></div><div id="reserve-ships" aria-hidden="true"></div></div>
 <div class="arena-controls"><button id="previous" data-i18n-label="previous">←</button><button id="next" data-i18n-label="nextTarget">→</button><button id="pause" data-i18n="pause">Pause</button></div>
+</div>
 </section>
 <section class="console" data-i18n-label="board">
 <div class="console-heading"><h2 data-i18n="board">Kana board</h2><button id="hint" data-i18n="hint">Hint</button></div>
-<div class="target-readout"><span data-i18n="target">Target</span> <b id="target-label">—</b></div><div class="answer"><output id="answer" data-i18n-label="answer" lang="ja">—</output><button id="erase" data-i18n-label="erase">⌫</button></div>
+<div class="readouts">
+<div class="target-readout"><span data-i18n="target">Target</span> <b id="target-label">—</b></div>
+<div class="answer"><span data-i18n="answer">Answer</span><output id="answer" data-i18n-label="answer" lang="ja">—</output><button id="erase" data-i18n-label="erase">⌫</button></div>
+</div>
 <button id="light-mode" aria-pressed="false" aria-controls="board"><span data-i18n="light">Light mode · 4 choices</span></button>
 <div id="board" class="board" lang="ja"></div>
 <button id="extra" aria-pressed="false">゛ ゜ っ ゃ ー</button>

@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const modes = [...document.querySelectorAll('[data-mode]')];
+const languageButtons = document.querySelectorAll('[data-language]');
 const load = () => {
   try { return JSON.parse(localStorage.getItem('kana-shooter-v1')) || {}; }
   catch { return {}; }
@@ -26,7 +27,9 @@ function setMessage(copy = () => '') {
 function renderLanguage() {
   document.documentElement.lang = language;
   document.title = language === 'ja' ? 'かなシューター' : 'Kana Shooter';
-  $('language').value = language;
+  for (const button of languageButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === language));
+  }
   for (const node of document.querySelectorAll('[data-i18n]')) {
     node.textContent = t(node.dataset.i18n);
   }
@@ -494,12 +497,14 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 modes.forEach(button => button.onclick = () => ready(button.dataset.mode));
-$('language').onchange = event => {
-  language = event.target.value;
-  saved.language = language;
-  save();
-  renderLanguage();
-};
+for (const button of languageButtons) {
+  button.onclick = () => {
+    language = button.dataset.language;
+    saved.language = language;
+    save();
+    renderLanguage();
+  };
+}
 $('fire').onclick = fire;
 $('erase').onclick = () => { answer = answer.slice(0,-1); update(); };
 $('extra').onclick = () => { shift = !shift; board(); };
@@ -559,7 +564,8 @@ applyBackgroundMotion();
 document.addEventListener('visibilitychange', music);
 document.addEventListener('keydown', event => {
   if (phase !== 'play' || event.altKey || event.metaKey || event.ctrlKey ||
-      ['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName) || event.target.isContentEditable) return;
+      ['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName) || event.target.isContentEditable ||
+      event.target.closest('.language-flags')) return;
   if (/^[123]$/.test(event.key)) {
     event.preventDefault();
     choose(wave.find(enemy => enemy.slot === Number(event.key) - 1));

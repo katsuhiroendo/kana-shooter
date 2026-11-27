@@ -215,3 +215,161 @@ footer{
 }
 .audio{background:#180e1a;border:1px solid #80374f;margin-bottom:12px}
 .audio .track-control{flex-wrap:wrap}
+
+@font-face {
+  font-family: "Black Ops One";
+  src: url("assets/fonts/black-ops-one.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("assets/fonts/chakra-petch-bold-italic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+}
+
+.marquee{flex-wrap:wrap}
+.marquee h1 span{
+  font-family:"Black Ops One",system-ui,sans-serif;
+  font-style:normal;font-weight:400;font-size:clamp(27px,4.7vw,69px);
+  letter-spacing:-.055em;transform:skewX(-6deg);transform-origin:left;
+}
+.counter strong,.reserve-count strong{
+  font-family:"Black Ops One",ui-monospace,monospace;
+  font-weight:400;font-variant-numeric:tabular-nums;
+}
+nav button,.counter span,.console-heading h2,.console>#fire,.panel h2,#light-mode{
+  font-family:"Chakra Petch",system-ui,sans-serif;
+  font-style:italic;font-weight:700;
+}
+.language-flags{display:flex;flex-wrap:wrap;gap:4px}
+.language-flags button{
+  display:grid;place-items:center;min-width:38px;min-height:40px;padding:4px;
+  border:1px solid #7d425e;border-bottom-width:3px;border-radius:4px;
+  background:#211324;
+}
+.language-flags button:hover{border-color:#ffc1d3;background:#462033}
+.language-flags button[aria-pressed=true]{
+  border-color:#ffdf71;
+  background:#533319;box-shadow:0 0 8px #ffbc5366;
+}
+.language-flags img{display:block;object-fit:cover;border-radius:2px}
+@media(max-width:700px){
+  .language-control{align-items:flex-start;flex-direction:column;gap:4px}
+  .language-flags button{min-height:44px}
+}
+
+/* Gold chassis, slanted controls and neon trim. */
+body{
+  background:repeating-linear-gradient(132deg,#110a12 0 2px,#170c16 2px 4px);
+}
+main{
+  border-inline:clamp(4px,.8vw,12px) solid #ffb345;
+  border-image:linear-gradient(#ffbc54,#6d3316 23%,#f34a63 48%,#ffc658 75%,#6e301d 96%) 1;
+  box-shadow:0 0 22px #ff91364a,inset 0 0 18px #ff913630;
+  padding:12px clamp(8px,1.4vw,20px);
+}
+.marquee{
+  gap:6px 16px;margin-bottom:8px;padding:8px 12px 11px;
+  background:linear-gradient(120deg,transparent 60%,#e94b725c 60% 61%,transparent 61% 62%,#ff576a 62% 63%,#f8ad3b 63% 65%,transparent 65%),#110a13;
+}
+.marquee h1{display:flex;align-items:center;gap:12px}
+.marquee h1 .fire-sight{width:clamp(15px,2.8vw,34px);height:auto;aspect-ratio:1;color:#ff526c}
+.marquee h1 span{font-size:clamp(25px,4.7vw,67px);white-space:nowrap}
+.header-controls{margin-left:auto}
+nav{gap:clamp(6px,1.4vw,18px);margin-inline:clamp(3px,1vw,12px)}
+nav button{
+  transform:skewX(-12deg);border:2px solid #fc7392;
+  box-shadow:inset 0 0 0 2px #591930,0 0 7px #f431765e;
+}
+nav button[aria-pressed=true]{box-shadow:0 0 12px #ffae3ecf,inset 0 0 0 2px #c7512c}
+.left,.console{
+  border:2px solid #ffcb59;border-radius:12px 4px;outline:1px solid #70311f;outline-offset:2px;
+  background:linear-gradient(145deg,#402020,#120b17 25%,#110b16 76%,#301520);
+  box-shadow:inset 0 0 0 2px #f17b342e,0 0 14px #ff9f4d40;
+}
+#arena{height:clamp(335px,57vh,605px);border-color:#8b426e}
+.counter{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:4px;border:1px solid #fa6086;box-shadow:inset 0 0 10px #b7355a55;
+}
+.counter span{font-size:clamp(9px,1.1vw,15px)}
+.counter strong{font-size:clamp(14px,2.15vw,30px)}
+.arena-dock{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;margin-top:7px}
+.arena-dock :is(.reserve-fleet,.arena-controls){margin-top:0}
+.reserve-fleet{flex:1;background:#200e22;border-color:#f06385}
+#reserve-ships span{background:linear-gradient(#fff3a3,#ffbb36)}
+.arena-controls{gap:4px}
+.arena-controls button{min-height:36px;padding-inline:8px;border-color:#f06385}
+.console-heading{min-height:46px}
+.console-heading h2{font-size:clamp(19px,2.5vw,34px)}
+.readouts{
+  display:grid;grid-template-columns:1fr 1.25fr;gap:6px;margin:10px 0;
+}
+.target-readout,.answer{
+  display:flex;flex-wrap:wrap;align-items:center;gap:5px;
+  min-width:0;min-height:42px;margin:0;padding:4px;
+  border:1px solid #753853;border-radius:4px;background:#1f1021;
+}
+.target-readout b,.answer output{font-size:clamp(15px,1.8vw,24px);color:#fff4f8}
+.answer output{min-width:0;flex:1}
+.readouts span{
+  padding:3px 6px;border-radius:3px;background:#ff5d7d;color:#210b16;
+  font:700 13px "Chakra Petch",system-ui,sans-serif;font-style:italic;overflow-wrap:anywhere;
+}
+#erase{margin-left:auto;min-height:30px;padding:3px 7px}
+#light-mode{margin-bottom:13px}
+#light-mode[aria-pressed=true]{
+  border-color:#fff2a4;background-color:#160f1a;box-shadow:0 0 10px #ffb834,inset 0 0 10px #fdb54460;
+}
+.board.light-board{gap:10px}
+.board.light-board button{
+  border:2px solid #ff7ead;border-radius:12px 3px;background:linear-gradient(150deg,#381536,#160d20);
+  box-shadow:inset 0 0 10px #f22b8c55,0 0 8px #ed39815c;
+}
+.console>#fire{
+  min-height:clamp(54px,9vh,84px);margin-top:12px;
+  border:2px solid #fff29b;border-bottom-width:4px;border-radius:11px 3px;
+  box-shadow:inset 0 0 0 2px #a5582d,0 0 12px #faad487a;
+  font-size:clamp(21px,3.1vw,42px);
+}
+#fire kbd{font:700 italic clamp(12px,1.5vw,19px) "Chakra Petch",system-ui,sans-serif}
+footer{border-color:#ff6b8b;background:linear-gradient(123deg,#c93452 0 2%,#25101f 2% 98%,#c93452 98%);margin-top:10px}
+@media(max-width:700px){
+  .header-controls{margin-left:0}
+  .marquee{padding-inline:4px}
+  .marquee h1 span{white-space:normal}
+  #arena{height:clamp(190px,34svh,290px)}
+  .counter{flex-wrap:wrap}
+  .reserve-fleet{flex-basis:auto}
+}
+
+.space-art{background-image:url("assets/arcade-nebula.webp")}
+.star-drift{opacity:.35}
+.beam{background:#ffe49a;box-shadow:0 0 12px #ff8b32}
+
+#ship{width:clamp(46px,7vw,98px);height:auto;aspect-ratio:1}
+#ship i{z-index:1;clip-path:none;background:center / contain no-repeat url("assets/arcade-fighter.webp")}
+#ship b{
+  top:85%;height:34%;background:linear-gradient(#fff7ce,#ffb136,#ff693b70,transparent);
+  filter:drop-shadow(0 0 7px #ffaa36);
+}
+.enemy,.enemy.target{
+  place-items:center;gap:0;min-width:0;min-height:0;width:clamp(90px,22%,166px);
+  aspect-ratio:2.45;padding:0;border:0;background:transparent;box-shadow:none;
+}
+.enemy .alien{
+  position:absolute;inset:0;width:auto;height:auto;
+  clip-path:none;border-radius:0;animation:none;
+  background:center / contain no-repeat url("assets/arcade-enemy.webp");
+}
+.enemy .alien::after{content:none}
+.enemy-label{
+  position:relative;padding:1px 4px;border-radius:4px;background:#220b29e0;
+  color:#fff6fc;text-shadow:0 0 7px #ff76a5;
+  font-size:clamp(13px,2.05vw,22px);font-family:system-ui,sans-serif;
+}
+.enemy.target{outline:2px solid #ffe795;outline-offset:1px;border-radius:10px 3px;filter:drop-shadow(0 0 7px #ffad5180)}
+.enemy.target .enemy-label{color:#fff2b4}
+.enemy-key{z-index:1;left:12%;top:16%;color:#fff2d8}
