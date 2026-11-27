@@ -5,6 +5,38 @@ const load = () => {
   catch { return {}; }
 };
 let saved = load();
+let language = languages.includes(saved.language) ? saved.language : 'en';
+let overlayCopy;
+let messageCopy = () => '';
+const t = key => translations[key][languages.indexOf(language)];
+
+function renderOverlayCopy() {
+  if (!overlayCopy) return;
+  const {title, details, label} = overlayCopy;
+  $('heading').textContent = title();
+  $('details').textContent = details();
+  $('start').textContent = t(label);
+}
+
+function setMessage(copy = () => '') {
+  messageCopy = copy;
+  $('message').textContent = messageCopy();
+}
+
+function renderLanguage() {
+  document.documentElement.lang = language;
+  document.title = language === 'ja' ? 'かなシューター' : 'Kana Shooter';
+  $('language').value = language;
+  for (const node of document.querySelectorAll('[data-i18n]')) {
+    node.textContent = t(node.dataset.i18n);
+  }
+  for (const node of document.querySelectorAll('[data-i18n-label]')) {
+    node.setAttribute('aria-label', t(node.dataset.i18nLabel));
+  }
+  $('extra').textContent = t(shift ? 'basic' : 'more');
+  renderOverlayCopy();
+  $('message').textContent = messageCopy();
+}
 let mode = 'hira', level = 0, phase = 'ready', arcade = false, shift = false;
 let lightMode = false;
 const lightKana = [...(rows.join('').replaceAll('　', '') + extra.join(''))];
@@ -24,6 +56,7 @@ let launchAfter = [0, 0, 0];
 let selected, answer = '', score = 0, hits = 0, lives = fleetSize, streak = 0;
 let shipX = 50, bank = 0;
 let elapsed = 0, nextBullet = 3, lastFrame = 0, ctx, timer;
+const musicTrack = $('music-track');
 $('musicVolume').value = saved.music ?? 25;
 $('effectVolume').value = saved.effect ?? 60;
 $('mute').setAttribute('aria-pressed', String(Boolean(saved.mute)));
@@ -60,6 +93,14 @@ function music() {
     track.play().catch(() => {});
   }
 }
+function selectMusic(value) {
+  const option = [...musicTrack.options].find(option => option.value === value);
+  musicTrack.value = (option || musicTrack.options[0]).value;
+  const track = $('bgm');
+  const source = 'assets/' + musicTrack.value + '.mp3';
+  if (track.getAttribute('src') !== source) track.src = source;
+  music();
+}
 function effect(name) {
   if (name === 'hit') tone(75, .29, 'sawtooth');
   const sounds = { hit:[440,660,880], wrong:[230,170], clear:[392,494,587,784], damage:[160,95], key:[510] };
@@ -94,7 +135,7 @@ function board() {
     };
     $('board').append(key);
   }
-  $('extra').textContent = shift ? '五十音 / Basic' : kana('が・ぱ・っ・ゃ・ー', mode) + ' / More';
+  $('extra').textContent = t(shift ? 'basic' : 'more');
   $('extra').setAttribute('aria-pressed', String(shift));
 }
 function lightChoices(correct) {
@@ -140,10 +181,9 @@ function overlay(kind, title, details, action, label) {
   phase = kind;
   music();
   $('overlay').hidden = false;
-  $('heading').textContent = title;
-  $('details').textContent = details;
+  overlayCopy = {title, details, label};
+  renderOverlayCopy();
   $('difficultyLabel').hidden = kind !== 'ready';
-  $('start').textContent = label;
   $('start').onclick = action;
   board();
   update();
@@ -161,12 +201,12 @@ function ready(newMode) {
   bank = 0;
   $('ship').style.left = '50%';
   $('ship').style.setProperty('--bank', '0deg');
-  $('message').textContent = '';
+  setMessage();
   modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-  overlay('ready', 'レベル ' + (level+1), '読みを作って10体撃破。防衛ラインを守ろう！\nClear 10 enemies. Defend the line!', () => {
+  overlay('ready', () => t('level') + ' ' + (level + 1), () => t('intro'), () => {
     arcade = $('difficulty').value === 'arcade';
     start();
-  }, 'スタート / Start');
+  }, 'start');
 }
 function populate() {
   for (let slot = 0; slot < launchAfter.length && queue.length; slot++) {
@@ -181,6 +221,7 @@ function populate() {
     sprite.setAttribute('aria-hidden', 'true');
     const label = document.createElement('span');
     label.className = 'enemy-label';
+    label.lang = mode === 'kanji' ? 'ja' : 'ja-Latn';
     label.textContent = item.prompt;
     const key = document.createElement('small');
     key.className = 'enemy-key';
@@ -226,7 +267,7 @@ function start(keepFleet = false) {
     return { prompt, reading };
   });
   $('overlay').hidden = true;
-  $('message').textContent = '';
+  setMessage();
   populate();
   board();
   update();
@@ -300,7 +341,7 @@ function fire() {
     miss(enemy, answer);
     enemy.draft = '';
     answer = '';
-    $('message').textContent = '× 外れ！ もう一度入力 / Miss! Try again';
+    setMessage(() => '× ' + t('miss'));
     effect('wrong');
     update();
     return;
@@ -312,7 +353,8 @@ function fire() {
   hits++;
   streak++;
   score += 100 + Math.min(streak-1, 5)*20;
-  $('message').textContent = '✓ ' + enemy.reading + (streak > 1 ? ' · ' + streak + ' COMBO' : '');
+  const combo = streak;
+  setMessage(() => '✓ ' + enemy.reading + (combo > 1 ? ' · ' + combo + ' ' + t('combo') : ''));
   effect('hit');
   if (hits === 10) {
     recordClear();
@@ -336,9 +378,7 @@ function damage(breach = false) {
   for (const bullet of bullets) bullet.node.remove();
   bullets = [];
   effect('damage');
-  $('message').textContent = breach
-    ? '防衛ライン突破！ 自機撃破 / Defense breached'
-    : '自機撃破 / Fighter destroyed';
+  setMessage(() => t(breach ? 'breach' : 'destroyed'));
   board();
   update();
   timer = setTimeout(() => {
@@ -350,7 +390,7 @@ function damage(breach = false) {
     nextBullet = elapsed + 2.8;
     $('ship').hidden = false;
     phase = 'play';
-    $('message').textContent = '予備機が出撃 / Reserve fighter deployed';
+    setMessage(() => t('deployed'));
     board();
     update();
   }, 1050);
@@ -368,10 +408,11 @@ function finish(cleared) {
   const final = level === 2;
   const advance = () => { if (!final) level++; start(true); };
   if (cleared) effect('clear');
-  const title = cleared ? (final ? '試遊版クリア！' : 'レベルクリア！') : 'ゲームオーバー';
+  const title = cleared ? (final ? 'complete' : 'clear') : 'over';
   const action = cleared && final ? () => ready(mode) : cleared ? advance : start;
-  const caption = cleared && !final ? '次のレベル / Next' : cleared ? 'モードへ / Mode' : '再挑戦 / Retry';
-  overlay('result', title, 'SCORE ' + score + (review ? '\n復習 / Review\n' + review : ''), action, caption);
+  const caption = cleared && !final ? 'nextLevel' : cleared ? 'modeMenu' : 'retry';
+  overlay('result', () => t(title), () => t('score') + ' ' + score +
+    (review ? '\n' + t('review') + '\n' + review : ''), action, caption);
   if (cleared && !final && !review) {
     $('wait').hidden = false;
     $('wait').onclick = () => { clearTimeout(timer); $('wait').hidden = true; };
@@ -448,6 +489,12 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 modes.forEach(button => button.onclick = () => ready(button.dataset.mode));
+$('language').onchange = event => {
+  language = event.target.value;
+  saved.language = language;
+  save();
+  renderLanguage();
+};
 $('fire').onclick = fire;
 $('erase').onclick = () => { answer = answer.slice(0,-1); update(); };
 $('extra').onclick = () => { shift = !shift; board(); };
@@ -456,7 +503,7 @@ $('hint').onclick = () => {
   if (phase !== 'play' || !selected) return;
   const enemy = selected;
   mistakes.set(enemy.prompt, enemy.reading);
-  $('message').textContent = enemy.prompt + ' → ' + enemy.reading + ' · ヒント / Hint';
+  setMessage(() => enemy.prompt + ' → ' + enemy.reading + ' · ' + t('hint'));
   remove(enemy);
   queue.push({prompt:enemy.prompt, reading:enemy.reading});
   populate();
@@ -464,13 +511,13 @@ $('hint').onclick = () => {
 };
 $('previous').onclick = () => move(-1);
 $('next').onclick = () => move(1);
-$('pause').onclick = () => overlay('paused','一時停止 / Paused','', () => {
+$('pause').onclick = () => overlay('paused', () => t('paused'), () => '', () => {
   phase = 'play';
   music();
   $('overlay').hidden = true;
   board();
   update();
-}, '再開 / Resume');
+}, 'resume');
 $('sound').onclick = () => {
   $('audio').hidden = !$('audio').hidden;
   $('sound').setAttribute('aria-expanded', String(!$('audio').hidden));
@@ -480,6 +527,11 @@ $('mute').onclick = () => {
   saved.mute = !saved.mute;
   $('mute').setAttribute('aria-pressed', String(saved.mute));
   music();
+  save();
+};
+musicTrack.onchange = () => {
+  selectMusic(musicTrack.value);
+  saved.musicTrack = musicTrack.value;
   save();
 };
 for (const [id,key] of [['musicVolume','music'],['effectVolume','effect']]) {
@@ -516,5 +568,7 @@ document.addEventListener('keydown', event => {
   const id = {Backspace:'erase',ArrowLeft:'previous',ArrowRight:'next',Escape:'pause'}[event.key];
   if (id) { event.preventDefault(); $(id).click(); }
 });
+renderLanguage();
+selectMusic(saved.musicTrack);
 ready(mode);
 requestAnimationFrame(frame);
