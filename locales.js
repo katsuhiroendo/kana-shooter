@@ -55,5 +55,9 @@ const translations = {
   retry: ['Retry','Thử lại','ลองใหม่','Cuba lagi','Coba lagi','Reintentar','再挑戦'],
   review: ['Review','Ôn tập','ทบทวน','Ulang kaji','Tinjau kembali','Repaso','復習'],
   paused: ['Paused','Đã tạm dừng','หยุดชั่วคราว','Dijeda','Dijeda','En pausa','一時停止中'],
+  saveExit: ['Save and exit','Lưu và thoát','บันทึกและออก','Simpan dan keluar','Simpan dan keluar','Guardar y salir','保存して終了'],
+  continueGame: ['Continue saved game','Tiếp tục ván đã lưu','เล่นเกมที่บันทึกไว้ต่อ','Sambung permainan tersimpan','Lanjutkan permainan tersimpan','Continuar partida guardada','保存したゲームを再開'],
+  gameSaved: ['Game saved in this browser.','Đã lưu ván chơi trong trình duyệt này.','บันทึกเกมในเบราว์เซอร์นี้แล้ว','Permainan disimpan dalam pelayar ini.','Permainan disimpan di browser ini.','Partida guardada en este navegador.','このブラウザにゲームを保存しました。'],
+  saveFailed: ['Could not save in this browser.','Không thể lưu trong trình duyệt này.','บันทึกในเบราว์เซอร์นี้ไม่ได้','Tidak dapat menyimpan dalam pelayar ini.','Tidak dapat menyimpan di browser ini.','No se pudo guardar en este navegador.','このブラウザに保存できませんでした。'],
   resume: ['Resume','Tiếp tục','เล่นต่อ','Sambung','Lanjutkan','Continuar','再開']
 };

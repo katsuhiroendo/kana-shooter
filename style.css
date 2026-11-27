@@ -373,3 +373,6 @@ footer{border-color:#ff6b8b;background:linear-gradient(123deg,#c93452 0 2%,#2510
 .enemy.target{outline:2px solid #ffe795;outline-offset:1px;border-radius:10px 3px;filter:drop-shadow(0 0 7px #ffad5180)}
 .enemy.target .enemy-label{color:#fff2b4}
 .enemy-key{z-index:1;left:12%;top:16%;color:#fff2d8}
+#continue-game{display:block;margin:8px auto 0}
+#save-exit{max-width:100%;overflow-wrap:anywhere}
+.arena-dock .arena-controls{flex-wrap:wrap}

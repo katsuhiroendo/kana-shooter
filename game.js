@@ -64,7 +64,10 @@ $('musicVolume').value = saved.music ?? 25;
 $('effectVolume').value = saved.effect ?? 60;
 $('mute').setAttribute('aria-pressed', String(Boolean(saved.mute)));
 function save() {
-  try { localStorage.setItem('kana-shooter-v1', JSON.stringify(saved)); } catch {}
+  try {
+    localStorage.setItem('kana-shooter-v1', JSON.stringify(saved));
+    return true;
+  } catch { return false; }
 }
 function tone(freq, duration, type = 'sine', offset = 0) {
   if (!ctx || ctx.state !== 'running' || saved.mute || !freq) return;
@@ -161,6 +164,8 @@ const reserveIcons = Array.from({length: fleetSize - 1}, () => {
 function update() {
   if (lightMode &&
       (renderedAnswer !== answer || renderedTarget !== selected || renderedPhase !== phase)) board();
+  $('save-exit').hidden = !['play', 'paused'].includes(phase);
+  $('continue-game').hidden = phase !== 'ready' || saved.checkpoint?.version !== 1;
   $('level').textContent = String(level + 1).padStart(2, '0');
   $('hits').textContent = hits + ' / 10';
   $('score').textContent = String(score).padStart(6, '0');
@@ -219,33 +224,36 @@ function ready(newMode) {
 function populate() {
   for (let slot = 0; slot < launchAfter.length && queue.length; slot++) {
     if (elapsed < launchAfter[slot] || wave.some(enemy => enemy.slot === slot)) continue;
-    const item = queue.shift();
-    const node = document.createElement('button');
-    const enemy = { ...item, slot, born: elapsed, node };
-    node.className = 'enemy alien-' + slot;
-    node.setAttribute('aria-keyshortcuts', String(slot + 1));
-    const sprite = document.createElement('span');
-    sprite.className = 'alien';
-    sprite.setAttribute('aria-hidden', 'true');
-    const label = document.createElement('span');
-    label.className = 'enemy-label';
-    label.lang = mode === 'kanji' ? 'ja' : 'ja-Latn';
-    label.textContent = item.prompt;
-    const key = document.createElement('small');
-    key.className = 'enemy-key';
-    key.textContent = slot + 1;
-    key.setAttribute('aria-hidden', 'true');
-    node.append(key);
-    node.append(sprite);
-    node.append(label);
-    node.disabled = true;
-    node.style.left = '50%';
-    node.style.top = '12%';
-    node.onclick = () => choose(enemy);
-    wave.push(enemy);
-    $('enemies').append(node);
+    addEnemy(queue.shift(), slot, elapsed);
   }
   if (!selected) choose(wave.find(enemy => !enemy.node.disabled));
+}
+function addEnemy(item, slot, born) {
+  const node = document.createElement('button');
+  const enemy = { ...item, slot, born, node };
+  node.className = 'enemy alien-' + slot;
+  node.setAttribute('aria-keyshortcuts', String(slot + 1));
+  const sprite = document.createElement('span');
+  sprite.className = 'alien';
+  sprite.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('span');
+  label.className = 'enemy-label';
+  label.lang = mode === 'kanji' ? 'ja' : 'ja-Latn';
+  label.textContent = item.prompt;
+  const key = document.createElement('small');
+  key.className = 'enemy-key';
+  key.textContent = slot + 1;
+  key.setAttribute('aria-hidden', 'true');
+  node.append(key);
+  node.append(sprite);
+  node.append(label);
+  node.disabled = true;
+  node.style.left = '50%';
+  node.style.top = '12%';
+  node.onclick = () => choose(enemy);
+  wave.push(enemy);
+  $('enemies').append(node);
+  return enemy;
 }
 function choose(enemy) {
   if (phase !== 'play' || !enemy || !wave.includes(enemy) || enemy.node.disabled) return;
@@ -279,6 +287,59 @@ function start(keepFleet = false) {
   populate();
   board();
   update();
+}
+function saveAndExit() {
+  if (phase !== 'play' && phase !== 'paused') return;
+  const previous = saved.checkpoint;
+  saved.checkpoint = {
+    version: 1, mode, level, arcade, shift, lightMode, score, hits, lives, streak,
+    elapsed, nextBullet, launchAfter, shipX, bank, answer, queue,
+    targetSlot: selected?.slot, mistakes: [...mistakes],
+    enemies: wave.map(({prompt, reading, draft, slot, born}) => ({prompt, reading, draft, slot, born})),
+    bullets: bullets.map(({x, y}) => ({x, y}))
+  };
+  if (!save()) {
+    saved.checkpoint = previous;
+    setMessage(() => t('saveFailed'));
+    return;
+  }
+  ready(mode);
+  setMessage(() => t('gameSaved'));
+  $('continue-game').focus();
+}
+function continueGame() {
+  const checkpoint = saved.checkpoint;
+  if (phase !== 'ready' || checkpoint?.version !== 1) return;
+  clearField();
+  ({
+    mode, level, arcade, shift, lightMode, score, hits, lives, streak,
+    elapsed, nextBullet, launchAfter, shipX, bank, answer, queue
+  } = checkpoint);
+  mistakes = new Map(checkpoint.mistakes);
+  for (const {slot, born, ...item} of checkpoint.enemies) {
+    const enemy = addEnemy(item, slot, born);
+    placeEnemy(enemy);
+    if (slot === checkpoint.targetSlot) selected = enemy;
+  }
+  for (const {x, y} of checkpoint.bullets) addBullet(x, y);
+  $('difficulty').value = arcade ? 'arcade' : 'practice';
+  modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+  $('ship').style.left = shipX + '%';
+  $('ship').style.setProperty('--bank', bank + 'deg');
+  delete saved.checkpoint;
+  if (!save()) saved.checkpoint = checkpoint;
+  setMessage();
+  enableAudio();
+  resumePlay();
+  $('fire').focus();
+}
+function addBullet(x, y) {
+  const node = document.createElement('div');
+  node.className = 'bullet';
+  node.style.left = x + '%';
+  node.style.top = y + '%';
+  $('bolts').append(node);
+  bullets.push({node, x, y});
 }
 function remove(enemy) {
   enemy.node.remove();
@@ -477,12 +538,7 @@ function frame(now) {
       nextBullet = elapsed + 3.1 - level*.4;
       const active = wave.filter(enemy => !enemy.node.disabled);
       const source = active[Math.floor(Math.random() * active.length)];
-      if (source) {
-        const node = document.createElement('div');
-        node.className = 'bullet';
-        $('bolts').append(node);
-        bullets.push({node,x:source.x,y:parseFloat(source.node.style.top)});
-      }
+      if (source) addBullet(source.x, source.y);
     }
     for (const bullet of bullets) {
       bullet.y += dt * (25 + level*4);
@@ -521,13 +577,16 @@ $('hint').onclick = () => {
 };
 $('previous').onclick = () => move(-1);
 $('next').onclick = () => move(1);
-$('pause').onclick = () => overlay('paused', () => t('paused'), () => '', () => {
+$('continue-game').onclick = continueGame;
+$('save-exit').onclick = saveAndExit;
+$('pause').onclick = () => overlay('paused', () => t('paused'), () => '', resumePlay, 'resume');
+function resumePlay() {
   phase = 'play';
   music();
   $('overlay').hidden = true;
   board();
   update();
-}, 'resume');
+}
 $('sound').onclick = () => {
   $('audio').hidden = !$('audio').hidden;
   $('sound').setAttribute('aria-expanded', String(!$('audio').hidden));
@@ -571,7 +630,7 @@ document.addEventListener('keydown', event => {
     choose(wave.find(enemy => enemy.slot === Number(event.key) - 1));
     return;
   }
-  if ((event.code === 'Space' || event.key === ' ') && !event.target.closest('#audio, #sound')) {
+  if ((event.code === 'Space' || event.key === ' ') && !event.target.closest('#audio, #sound, #save-exit')) {
     event.preventDefault();
     if (!event.repeat) fire();
     return;

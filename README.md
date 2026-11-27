@@ -12,6 +12,7 @@ The HTML also opens directly. Serving over HTTP gives progress a stable browser 
 - In any writing system, switch to Light mode to choose the next character from four options. Katakana uses katakana choices, and Hiragana and Kanji use hiragana choices. Switching keeps the current answer.
 - Settings offers three looping tracks: Neon Night (chill), Retro Grid (8-bit), and Battle Rush (fast action). Neon Night is the approved Suno take B, edited for looping. The other tracks and sound effects are synthesized. See [the Suno prompt](SUNO.md) for the Neon Night production brief.
 - Progress, best level scores, language, and audio settings are stored locally. No account is required.
+- To stop mid-level, choose **Save and exit** during play or while paused. Reopen the same game address in the same browser and choose **Continue saved game**. There is one save slot. Save again whenever you want to stop after resuming.
 
 Curriculum references: [Irodori](https://www.irodori.jpf.go.jp/resources.html) and [Marugoto](https://www.marugoto.jpf.go.jp/e-learning/). The questions use original selections of common words.
 
