@@ -1,6 +1,10 @@
 // Column order follows the language selector.
 const languages = ['en', 'vi', 'th', 'ms', 'id', 'es', 'ja'];
 const translations = {
+  jlsRequired: ['Access restricted','Truy cập bị hạn chế','จำกัดการเข้าถึง','Akses terhad','Akses terbatas','Acceso restringido','アクセス制限'],
+  jlsRequiredDesc: ['Please open this game from Japanese Learning Studio (JLS) after signing in.','Vui lòng mở trò chơi này từ Japanese Learning Studio (JLS) sau khi đăng nhập.','กรุณาเปิดเกมนี้จาก Japanese Learning Studio (JLS) หลังจากเข้าสู่ระบบ','Sila buka permainan ini dari Japanese Learning Studio (JLS) selepas log masuk.','Silakan buka game ini dari Japanese Learning Studio (JLS) setelah masuk.','Abre este juego desde Japanese Learning Studio (JLS) tras iniciar sesión.','このゲームは Japanese Learning Studio（JLS）からログインして開いてください。'],
+  backToJls: ['Open JLS','Mở JLS','เปิด JLS','Buka JLS','Buka JLS','Abrir JLS','JLSを開く'],
+  playerLabel: ['Player','Người chơi','ผู้เล่น','Pemain','Pemain','Jugador','受講生'],
   language: ['Language','Ngôn ngữ','ภาษา','Bahasa','Bahasa','Idioma','言語'],
   settings: ['Settings','Cài đặt','การตั้งค่า','Tetapan','Pengaturan','Ajustes','設定'],
   music: ['Music','Nhạc nền','เพลง','Muzik','Musik','BGM','音楽'],

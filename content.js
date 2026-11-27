@@ -18,3 +18,29 @@ const words = {
 const rows = ['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','や　ゆ　よ','らりるれろ','わ　を　ん'];
 const extra = ['がぎぐげご','ざじずぜぞ','だぢづでど','ばびぶべぼ','ぱぴぷぺぽ','ぁぃぅぇぉ','ゃゅょっー','ゔ'];
 const kana = (s, mode) => mode === 'kata' ? s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0)+96)) : s;
+
+// Dynamic extension API for adding or customizing questions
+window.KanaShooterContent = {
+  words,
+  rows,
+  extra,
+  kana,
+  addWords(mode, levelIndex, newEntries) {
+    if (!words[mode]) words[mode] = [];
+    while (words[mode].length <= levelIndex) words[mode].push("");
+    const str = Array.isArray(newEntries) ? newEntries.join(" ") : String(newEntries);
+    words[mode][levelIndex] = (words[mode][levelIndex] ? words[mode][levelIndex] + " " : "") + str.trim();
+  },
+  setWords(mode, levelIndex, entries) {
+    if (!words[mode]) words[mode] = [];
+    while (words[mode].length <= levelIndex) words[mode].push("");
+    words[mode][levelIndex] = Array.isArray(entries) ? entries.join(" ") : String(entries).trim();
+  },
+  setAllWords(customWords) {
+    if (customWords && typeof customWords === "object") {
+      for (const m of ["hira", "kata", "kanji"]) {
+        if (customWords[m]) words[m] = customWords[m];
+      }
+    }
+  }
+};

@@ -1,15 +1,73 @@
 const $ = id => document.getElementById(id);
 const modes = [...document.querySelectorAll('[data-mode]')];
 const languageButtons = document.querySelectorAll('[data-language]');
+const SHARED_SECRET = 'jls-kana-shooter-sso-secret-202611';
+let currentSession = null;
+let storageKey = 'kana-shooter-v1';
+
 const load = () => {
-  try { return JSON.parse(localStorage.getItem('kana-shooter-v1')) || {}; }
+  try { return JSON.parse(localStorage.getItem(storageKey)) || {}; }
   catch { return {}; }
 };
-let saved = load();
-let language = languages.includes(saved.language) ? saved.language : 'en';
+let saved = {};
+let language = 'en';
 let overlayCopy;
 let messageCopy = () => '';
-const t = key => translations[key][languages.indexOf(language)];
+const t = key => translations[key]?.[languages.indexOf(language)] || translations[key]?.[0] || key;
+
+function parseBase64Url(str) {
+  try {
+    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyTicket(ticket, secret) {
+  try {
+    if (!ticket || typeof ticket !== 'string') return null;
+    const parts = ticket.split('.');
+    if (parts.length !== 2) return null;
+    const [payloadB64, sigB64] = parts;
+    const sigBytes = parseBase64Url(sigB64);
+    if (!sigBytes) return null;
+
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const isValid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes,
+      enc.encode(payloadB64)
+    );
+    if (!isValid) return null;
+
+    const payloadJsonBytes = parseBase64Url(payloadB64);
+    if (!payloadJsonBytes) return null;
+    const payloadText = new TextDecoder().decode(payloadJsonBytes);
+    const payload = JSON.parse(payloadText);
+
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.exp && payload.exp < now - 60) return null;
+    if (payload.aud !== 'kana-shooter') return null;
+    if (!payload.uid) return null;
+
+    return payload;
+  } catch (e) {
+    return null;
+  }
+}
 
 function renderOverlayCopy() {
   if (!overlayCopy) return;
@@ -60,12 +118,9 @@ let selected, answer = '', score = 0, hits = 0, lives = fleetSize, streak = 0;
 let shipX = 50, bank = 0;
 let elapsed = 0, nextBullet = 3, lastFrame = 0, ctx, timer;
 const musicTrack = $('music-track');
-$('musicVolume').value = saved.music ?? 25;
-$('effectVolume').value = saved.effect ?? 60;
-$('mute').setAttribute('aria-pressed', String(Boolean(saved.mute)));
 function save() {
   try {
-    localStorage.setItem('kana-shooter-v1', JSON.stringify(saved));
+    localStorage.setItem(storageKey, JSON.stringify(saved));
     return true;
   } catch { return false; }
 }
@@ -552,34 +607,6 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-modes.forEach(button => button.onclick = () => ready(button.dataset.mode));
-for (const button of languageButtons) {
-  button.onclick = () => {
-    language = button.dataset.language;
-    saved.language = language;
-    save();
-    renderLanguage();
-  };
-}
-$('fire').onclick = fire;
-$('erase').onclick = () => { answer = answer.slice(0,-1); update(); };
-$('extra').onclick = () => { shift = !shift; board(); };
-$('light-mode').onclick = () => { lightMode = !lightMode; board(); };
-$('hint').onclick = () => {
-  if (phase !== 'play' || !selected) return;
-  const enemy = selected;
-  mistakes.set(enemy.prompt, enemy.reading);
-  setMessage(() => enemy.prompt + ' → ' + enemy.reading + ' · ' + t('hint'));
-  remove(enemy);
-  queue.push({prompt:enemy.prompt, reading:enemy.reading});
-  populate();
-  update();
-};
-$('previous').onclick = () => move(-1);
-$('next').onclick = () => move(1);
-$('continue-game').onclick = continueGame;
-$('save-exit').onclick = saveAndExit;
-$('pause').onclick = () => overlay('paused', () => t('paused'), () => '', resumePlay, 'resume');
 function resumePlay() {
   phase = 'play';
   music();
@@ -587,58 +614,163 @@ function resumePlay() {
   board();
   update();
 }
-$('sound').onclick = () => {
-  $('audio').hidden = !$('audio').hidden;
-  $('sound').setAttribute('aria-expanded', String(!$('audio').hidden));
-};
-$('mute').onclick = () => {
-  enableAudio();
-  saved.mute = !saved.mute;
-  $('mute').setAttribute('aria-pressed', String(saved.mute));
-  music();
-  save();
-};
-musicTrack.onchange = () => {
-  selectMusic(musicTrack.value);
-  saved.musicTrack = musicTrack.value;
-  save();
-};
-for (const [id,key] of [['musicVolume','music'],['effectVolume','effect']]) {
-  $(id).oninput = () => { saved[key] = Number($(id).value); if (key === 'music') music(); save(); };
-}
-const motionButton = $('background-motion');
-function applyBackgroundMotion() {
-  const enabled = saved.backgroundMotion ?? !reducedMotion?.matches;
-  motionButton.setAttribute('aria-pressed', String(enabled));
-  $('arena').classList.toggle('background-static', !enabled);
-}
-motionButton.onclick = () => {
-  saved.backgroundMotion = motionButton.getAttribute('aria-pressed') !== 'true';
-  applyBackgroundMotion();
-  save();
-};
-reducedMotion?.addEventListener?.('change', applyBackgroundMotion);
-applyBackgroundMotion();
 
-document.addEventListener('visibilitychange', music);
-document.addEventListener('keydown', event => {
-  if (phase !== 'play' || event.altKey || event.metaKey || event.ctrlKey ||
-      ['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName) || event.target.isContentEditable ||
-      event.target.closest('.language-flags')) return;
-  if (/^[123]$/.test(event.key)) {
-    event.preventDefault();
-    choose(wave.find(enemy => enemy.slot === Number(event.key) - 1));
+function setupEventListeners() {
+  modes.forEach(button => button.onclick = () => ready(button.dataset.mode));
+  for (const button of languageButtons) {
+    button.onclick = () => {
+      language = button.dataset.language;
+      saved.language = language;
+      save();
+      renderLanguage();
+    };
+  }
+  $('fire').onclick = fire;
+  $('erase').onclick = () => { answer = answer.slice(0,-1); update(); };
+  $('extra').onclick = () => { shift = !shift; board(); };
+  $('light-mode').onclick = () => { lightMode = !lightMode; board(); };
+  $('hint').onclick = () => {
+    if (phase !== 'play' || !selected) return;
+    const enemy = selected;
+    mistakes.set(enemy.prompt, enemy.reading);
+    setMessage(() => enemy.prompt + ' → ' + enemy.reading + ' · ' + t('hint'));
+    remove(enemy);
+    queue.push({prompt:enemy.prompt, reading:enemy.reading});
+    populate();
+    update();
+  };
+  $('previous').onclick = () => move(-1);
+  $('next').onclick = () => move(1);
+  $('continue-game').onclick = continueGame;
+  $('save-exit').onclick = saveAndExit;
+  $('pause').onclick = () => overlay('paused', () => t('paused'), () => '', resumePlay, 'resume');
+
+  $('sound').onclick = () => {
+    $('audio').hidden = !$('audio').hidden;
+    $('sound').setAttribute('aria-expanded', String(!$('audio').hidden));
+  };
+  $('mute').onclick = () => {
+    enableAudio();
+    saved.mute = !saved.mute;
+    $('mute').setAttribute('aria-pressed', String(saved.mute));
+    music();
+    save();
+  };
+  musicTrack.onchange = () => {
+    selectMusic(musicTrack.value);
+    saved.musicTrack = musicTrack.value;
+    save();
+  };
+  for (const [id,key] of [['musicVolume','music'],['effectVolume','effect']]) {
+    $(id).oninput = () => { saved[key] = Number($(id).value); if (key === 'music') music(); save(); };
+  }
+  const motionButton = $('background-motion');
+  function applyBackgroundMotion() {
+    const enabled = saved.backgroundMotion ?? !reducedMotion?.matches;
+    motionButton.setAttribute('aria-pressed', String(enabled));
+    $('arena').classList.toggle('background-static', !enabled);
+  }
+  motionButton.onclick = () => {
+    saved.backgroundMotion = motionButton.getAttribute('aria-pressed') !== 'true';
+    applyBackgroundMotion();
+    save();
+  };
+  reducedMotion?.addEventListener?.('change', applyBackgroundMotion);
+  applyBackgroundMotion();
+
+  document.addEventListener('visibilitychange', music);
+  document.addEventListener('keydown', event => {
+    if (phase !== 'play' || event.altKey || event.metaKey || event.ctrlKey ||
+        ['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName) || event.target.isContentEditable ||
+        event.target.closest('.language-flags')) return;
+    if (/^[123]$/.test(event.key)) {
+      event.preventDefault();
+      choose(wave.find(enemy => enemy.slot === Number(event.key) - 1));
+      return;
+    }
+    if ((event.code === 'Space' || event.key === ' ') && !event.target.closest('#audio, #sound, #save-exit')) {
+      event.preventDefault();
+      if (!event.repeat) fire();
+      return;
+    }
+    const id = {Backspace:'erase',ArrowLeft:'previous',ArrowRight:'next',Escape:'pause'}[event.key];
+    if (id) { event.preventDefault(); $(id).click(); }
+  });
+}
+
+async function init() {
+  const params = new URLSearchParams(window.location.search);
+  const ticketParam = params.get('ticket');
+  const langParam = params.get('lang');
+
+  let session = null;
+  if (ticketParam) {
+    session = await verifyTicket(ticketParam, SHARED_SECRET);
+    if (session) {
+      try {
+        sessionStorage.setItem('kana-shooter-jls-session', JSON.stringify(session));
+      } catch {}
+      params.delete('ticket');
+      const newQuery = params.toString();
+      const newUrl = window.location.pathname + (newQuery ? '?' + newQuery : '') + window.location.hash;
+      window.history.replaceState({}, document.title, newUrl);
+    }
+  }
+
+  if (!session) {
+    try {
+      const stored = sessionStorage.getItem('kana-shooter-jls-session');
+      if (stored) {
+        session = JSON.parse(stored);
+      }
+    } catch {}
+  }
+
+  if (!session || !session.uid) {
+    const gate = $('jls-auth-gate');
+    if (gate) gate.hidden = false;
+    if (langParam && languages.includes(langParam)) {
+      language = langParam;
+    } else {
+      const browserLang = (navigator.language || 'en').slice(0, 2);
+      if (languages.includes(browserLang)) language = browserLang;
+    }
+    renderLanguage();
     return;
   }
-  if ((event.code === 'Space' || event.key === ' ') && !event.target.closest('#audio, #sound, #save-exit')) {
-    event.preventDefault();
-    if (!event.repeat) fire();
-    return;
+
+  currentSession = session;
+  storageKey = 'kana-shooter-v1:' + session.uid;
+  saved = load();
+
+  if (langParam && languages.includes(langParam)) {
+    language = langParam;
+  } else if (session.locale && languages.includes(session.locale)) {
+    language = session.locale;
+  } else if (saved.language && languages.includes(saved.language)) {
+    language = saved.language;
+  } else {
+    language = 'en';
   }
-  const id = {Backspace:'erase',ArrowLeft:'previous',ArrowRight:'next',Escape:'pause'}[event.key];
-  if (id) { event.preventDefault(); $(id).click(); }
-});
-renderLanguage();
-selectMusic(saved.musicTrack);
-ready(mode);
-requestAnimationFrame(frame);
+  saved.language = language;
+  save();
+
+  const playerBadge = $('player-badge');
+  if (playerBadge) {
+    playerBadge.hidden = false;
+    const nameEl = $('player-name');
+    if (nameEl) nameEl.textContent = session.name || session.uid;
+  }
+
+  $('musicVolume').value = saved.music ?? 25;
+  $('effectVolume').value = saved.effect ?? 60;
+  $('mute').setAttribute('aria-pressed', String(Boolean(saved.mute)));
+
+  setupEventListeners();
+  renderLanguage();
+  selectMusic(saved.musicTrack);
+  ready(mode);
+  requestAnimationFrame(frame);
+}
+
+init();
