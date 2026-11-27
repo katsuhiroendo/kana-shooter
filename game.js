@@ -126,7 +126,14 @@ function board() {
     key.disabled = phase !== 'play' || (light && !nextKana);
     key.onclick = () => {
       if (phase !== 'play' || !selected || answer.length >= 12) return;
+      if (light && c !== nextKana) {
+        mistakes.set(selected.prompt, selected.reading);
+        setMessage(() => '× ' + t('tryKanaAgain'));
+        effect('wrong');
+        return;
+      }
       answer += key.textContent;
+      if (light) setMessage();
       effect('key');
       const index = [...$('board').children].indexOf(key);
       const restoreFocus = light && document.activeElement === key;
