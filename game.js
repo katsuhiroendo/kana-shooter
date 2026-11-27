@@ -1,0 +1,520 @@
+const $ = id => document.getElementById(id);
+const modes = [...document.querySelectorAll('[data-mode]')];
+const load = () => {
+  try { return JSON.parse(localStorage.getItem('kana-shooter-v1')) || {}; }
+  catch { return {}; }
+};
+let saved = load();
+let mode = 'hira', level = 0, phase = 'ready', arcade = false, shift = false;
+let lightMode = false;
+const lightKana = [...(rows.join('').replaceAll('　', '') + extra.join(''))];
+let renderedAnswer, renderedTarget, renderedPhase;
+let wave = [], queue = [], mistakes = new Map(), bullets = [];
+const fleetSize = 6;
+const defenseLine = 78;
+const launchDuration = .72;
+const replacementDelay = 1.15;
+const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const enemyRoutes = [
+  {period: 5.4, phase: 0, width: 7},
+  {period: 8.1, phase: Math.PI, width: 9},
+  {period: 6.7, phase: Math.PI / 3, width: 6}
+];
+let launchAfter = [0, 0, 0];
+let selected, answer = '', score = 0, hits = 0, lives = fleetSize, streak = 0;
+let shipX = 50, bank = 0;
+let elapsed = 0, nextBullet = 3, lastFrame = 0, ctx, timer;
+$('musicVolume').value = saved.music ?? 25;
+$('effectVolume').value = saved.effect ?? 60;
+$('mute').setAttribute('aria-pressed', String(Boolean(saved.mute)));
+function save() {
+  try { localStorage.setItem('kana-shooter-v1', JSON.stringify(saved)); } catch {}
+}
+function tone(freq, duration, type = 'sine', offset = 0) {
+  if (!ctx || ctx.state !== 'running' || saved.mute || !freq) return;
+  const volume = Number($('effectVolume').value) / 100;
+  if (!volume) return;
+  const at = ctx.currentTime + offset;
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(.001, at);
+  gain.gain.linearRampToValueAtTime(volume * .15, at + .015);
+  gain.gain.exponentialRampToValueAtTime(.001, at + duration);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + duration);
+}
+function enableAudio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  ctx ||= new Audio();
+  ctx.resume().catch(() => {});
+}
+function music() {
+  const track = $('bgm');
+  track.volume = Number($('musicVolume').value) / 100;
+  if (!['play', 'respawn'].includes(phase) || document.hidden || saved.mute || track.volume === 0) {
+    track.pause();
+  } else {
+    track.play().catch(() => {});
+  }
+}
+function effect(name) {
+  if (name === 'hit') tone(75, .29, 'sawtooth');
+  const sounds = { hit:[440,660,880], wrong:[230,170], clear:[392,494,587,784], damage:[160,95], key:[510] };
+  sounds[name].forEach((freq,i) => tone(freq, .1, 'triangle', i * .07));
+}
+function board() {
+  const light = mode === 'hira' && lightMode;
+  const toggle = $('light-mode');
+  toggle.hidden = mode !== 'hira';
+  toggle.setAttribute('aria-pressed', String(light));
+  $('extra').hidden = light;
+  $('board').classList.toggle('light-board', light);
+  $('board').replaceChildren();
+  renderedAnswer = answer;
+  renderedTarget = selected;
+  renderedPhase = phase;
+  const nextKana = selected?.reading[answer.length];
+  const choices = light ? lightChoices(nextKana) : (shift ? extra : rows).join('');
+  for (const c of choices) {
+    if (c === '　') { $('board').append(document.createElement('span')); continue; }
+    const key = document.createElement('button');
+    key.textContent = kana(c, mode);
+    key.disabled = phase !== 'play' || (light && !nextKana);
+    key.onclick = () => {
+      if (phase !== 'play' || !selected || answer.length >= 12) return;
+      answer += key.textContent;
+      effect('key');
+      const index = [...$('board').children].indexOf(key);
+      const restoreFocus = light && document.activeElement === key;
+      update();
+      if (restoreFocus) (selected.reading[answer.length] ? $('board').children[index] : $('fire')).focus();
+    };
+    $('board').append(key);
+  }
+  $('extra').textContent = shift ? '五十音 / Basic' : kana('が・ぱ・っ・ゃ・ー', mode) + ' / More';
+  $('extra').setAttribute('aria-pressed', String(shift));
+}
+function lightChoices(correct) {
+  if (!correct) return ['—', '—', '—', '—'];
+  const pool = lightKana.filter(c => c !== correct);
+  const choices = Array.from({length: 3}, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  choices.splice(Math.floor(Math.random() * 4), 0, correct);
+  return choices;
+}
+const reserveIcons = Array.from({length: fleetSize - 1}, () => {
+  const icon = document.createElement('span');
+  $('reserve-ships').append(icon);
+  return icon;
+});
+function update() {
+  if (mode === 'hira' && lightMode &&
+      (renderedAnswer !== answer || renderedTarget !== selected || renderedPhase !== phase)) board();
+  $('level').textContent = String(level + 1).padStart(2, '0');
+  $('hits').textContent = hits + ' / 10';
+  $('score').textContent = String(score).padStart(6, '0');
+  const reserves = Math.max(0, lives - 1);
+  if ($('lives').textContent !== String(reserves)) $('lives').textContent = String(reserves);
+  reserveIcons.forEach((icon, index) => { icon.hidden = index >= reserves; });
+  $('answer').textContent = answer || '—';
+  $('target-label').textContent = selected?.prompt || '—';
+  for (const enemy of wave) {
+    enemy.node.classList.toggle('target', enemy === selected);
+    enemy.node.setAttribute('aria-pressed', String(enemy === selected));
+  }
+  for (const id of ['fire', 'erase', 'hint', 'previous', 'next', 'pause']) $(id).disabled = phase !== 'play';
+}
+function clearField() {
+  $('enemies').replaceChildren();
+  $('bolts').replaceChildren();
+  wave = [];
+  bullets = [];
+  selected = undefined;
+  answer = '';
+}
+function overlay(kind, title, details, action, label) {
+  clearTimeout(timer);
+  $('wait').hidden = true;
+  phase = kind;
+  music();
+  $('overlay').hidden = false;
+  $('heading').textContent = title;
+  $('details').textContent = details;
+  $('difficultyLabel').hidden = kind !== 'ready';
+  $('start').textContent = label;
+  $('start').onclick = action;
+  board();
+  update();
+}
+function ready(newMode) {
+  mode = newMode;
+  level = Math.min(2, Math.max(0, saved[mode]?.next || 0));
+  score = hits = 0;
+  lives = fleetSize;
+  arcade = $('difficulty').value === 'arcade';
+  shift = false;
+  clearField();
+  $('ship').hidden = false;
+  shipX = 50;
+  bank = 0;
+  $('ship').style.left = '50%';
+  $('ship').style.setProperty('--bank', '0deg');
+  $('message').textContent = '';
+  modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+  overlay('ready', 'レベル ' + (level+1), '読みを作って10体撃破。防衛ラインを守ろう！\nClear 10 enemies. Defend the line!', () => {
+    arcade = $('difficulty').value === 'arcade';
+    start();
+  }, 'スタート / Start');
+}
+function populate() {
+  for (let slot = 0; slot < launchAfter.length && queue.length; slot++) {
+    if (elapsed < launchAfter[slot] || wave.some(enemy => enemy.slot === slot)) continue;
+    const item = queue.shift();
+    const node = document.createElement('button');
+    const enemy = { ...item, slot, born: elapsed, node };
+    node.className = 'enemy alien-' + slot;
+    node.setAttribute('aria-keyshortcuts', String(slot + 1));
+    const sprite = document.createElement('span');
+    sprite.className = 'alien';
+    sprite.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.className = 'enemy-label';
+    label.textContent = item.prompt;
+    const key = document.createElement('small');
+    key.className = 'enemy-key';
+    key.textContent = slot + 1;
+    key.setAttribute('aria-hidden', 'true');
+    node.append(key);
+    node.append(sprite);
+    node.append(label);
+    node.disabled = true;
+    node.style.left = '50%';
+    node.style.top = '12%';
+    node.onclick = () => choose(enemy);
+    wave.push(enemy);
+    $('enemies').append(node);
+  }
+  if (!selected) choose(wave.find(enemy => !enemy.node.disabled));
+}
+function choose(enemy) {
+  if (phase !== 'play' || !enemy || !wave.includes(enemy) || enemy.node.disabled) return;
+  if (selected && selected !== enemy) {
+    selected.draft = answer;
+  }
+  if (selected !== enemy) answer = enemy.draft || '';
+  selected = enemy;
+  update();
+}
+function start(keepFleet = false) {
+  enableAudio();
+  clearTimeout(timer);
+  $('wait').hidden = true;
+  clearField();
+  phase = 'play';
+  music();
+  score = hits = streak = elapsed = 0;
+  if (keepFleet !== true) lives = fleetSize;
+  $('ship').hidden = false;
+  launchAfter = [0, .3, .6];
+  nextBullet = 3;
+  mistakes = new Map();
+  shift = false;
+  queue = words[mode][level].split(' ').map(pair => {
+    const [prompt, reading] = pair.split(':');
+    return { prompt, reading };
+  });
+  $('overlay').hidden = true;
+  $('message').textContent = '';
+  populate();
+  board();
+  update();
+}
+function remove(enemy) {
+  enemy.node.remove();
+  wave = wave.filter(item => item !== enemy);
+  if (selected === enemy) { selected = undefined; answer = ''; }
+}
+function beam(enemy) {
+  const from = $('ship').getBoundingClientRect();
+  const dest = enemy.node.getBoundingClientRect();
+  const field = $('arena').getBoundingClientRect();
+  const x = from.x + from.width/2, y = from.y;
+  const dx = dest.x + dest.width/2 - x, dy = dest.y + dest.height/2 - y;
+  const node = document.createElement('div');
+  node.className = 'beam';
+  Object.assign(node.style, {left: (x-field.x)+'px', top: (y-field.y)+'px',
+    height: Math.hypot(dx,dy)+'px', transform: 'rotate('+Math.atan2(-dx,dy)+'rad)'});
+  $('bolts').append(node);
+  setTimeout(() => node.remove(), 250);
+}
+function miss(enemy, reading) {
+  const field = $('arena').getBoundingClientRect();
+  const ship = $('ship').getBoundingClientRect();
+  const target = enemy.node.getBoundingClientRect();
+  const x = ship.left + ship.width / 2 - field.left;
+  const y = ship.top - field.top;
+  const targetX = target.left + target.width / 2 - field.left;
+  const targetY = target.top + target.height / 2 - field.top;
+  const side = targetX < field.width / 2 ? 1 : -1;
+  const passingX = targetX + side * (target.width / 2 + 38);
+  const distance = Math.max(16, y - targetY);
+  const travel = y + 28;
+  const shot = document.createElement('div');
+  shot.className = 'miss-shot';
+  shot.textContent = reading;
+  Object.assign(shot.style, {left: x + 'px', top: y + 'px'});
+  shot.style.setProperty('--pass-x', (passingX - x) + 'px');
+  shot.style.setProperty('--pass-y', -distance + 'px');
+  shot.style.setProperty('--exit-x', ((passingX - x) * travel / distance) + 'px');
+  shot.style.setProperty('--exit-y', -travel + 'px');
+  $('bolts').append(shot);
+  setTimeout(() => shot.remove(), 650);
+}
+function burst(targetNode, colorClass) {
+  const field = $('arena').getBoundingClientRect();
+  const target = targetNode.getBoundingClientRect();
+  const blast = document.createElement('div');
+  blast.className = 'blast ' + colorClass;
+  blast.style.left = (target.x + target.width / 2 - field.x) + 'px';
+  blast.style.top = (target.y + target.height / 2 - field.y) + 'px';
+  for (let i = 0; i < 14; i++) {
+    const spark = document.createElement('i');
+    const angle = 2 * Math.PI * i / 14;
+    const distance = 25 + (i * 17) % 53;
+    spark.style.setProperty('--dx', Math.round(Math.cos(angle) * distance) + 'px');
+    spark.style.setProperty('--dy', Math.round(Math.sin(angle) * distance) + 'px');
+    blast.append(spark);
+  }
+  $('bolts').append(blast);
+  setTimeout(() => blast.remove(), 1000);
+}
+function fire() {
+  if (phase !== 'play' || !selected || !answer) return;
+  enableAudio();
+  const enemy = selected;
+  if (answer !== enemy.reading) {
+    mistakes.set(enemy.prompt, enemy.reading);
+    streak = 0;
+    miss(enemy, answer);
+    enemy.draft = '';
+    answer = '';
+    $('message').textContent = '× 外れ！ もう一度入力 / Miss! Try again';
+    effect('wrong');
+    update();
+    return;
+  }
+  beam(enemy);
+  burst(enemy.node, 'alien-' + enemy.slot);
+  launchAfter[enemy.slot] = elapsed + replacementDelay;
+  remove(enemy);
+  hits++;
+  streak++;
+  score += 100 + Math.min(streak-1, 5)*20;
+  $('message').textContent = '✓ ' + enemy.reading + (streak > 1 ? ' · ' + streak + ' COMBO' : '');
+  effect('hit');
+  if (hits === 10) {
+    recordClear();
+    phase = 'clearing';
+    music();
+    board();
+    update();
+    timer = setTimeout(() => finish(true), 1000);
+    return;
+  }
+  populate();
+  update();
+}
+function damage(breach = false) {
+  if (phase !== 'play') return;
+  lives--;
+  streak = 0;
+  phase = 'respawn';
+  burst($('ship'), 'ship-blast');
+  $('ship').hidden = true;
+  for (const bullet of bullets) bullet.node.remove();
+  bullets = [];
+  effect('damage');
+  $('message').textContent = breach
+    ? '防衛ライン突破！ 自機撃破 / Defense breached'
+    : '自機撃破 / Fighter destroyed';
+  board();
+  update();
+  timer = setTimeout(() => {
+    if (!lives) { finish(false); return; }
+    for (const enemy of wave) {
+      enemy.born = elapsed - launchDuration;
+      placeEnemy(enemy);
+    }
+    nextBullet = elapsed + 2.8;
+    $('ship').hidden = false;
+    phase = 'play';
+    $('message').textContent = '予備機が出撃 / Reserve fighter deployed';
+    board();
+    update();
+  }, 1050);
+}
+function recordClear() {
+  const record = saved[mode] || {};
+  saved[mode] = {
+    next: Math.max(record.next || 0, Math.min(level + 1, 2)),
+    best: Math.max(record.best || 0, score)
+  };
+  save();
+}
+function finish(cleared) {
+  const review = [...mistakes].map(([q,a]) => q + ' → ' + a).join(' · ');
+  const final = level === 2;
+  const advance = () => { if (!final) level++; start(true); };
+  if (cleared) effect('clear');
+  const title = cleared ? (final ? '試遊版クリア！' : 'レベルクリア！') : 'ゲームオーバー';
+  const action = cleared && final ? () => ready(mode) : cleared ? advance : start;
+  const caption = cleared && !final ? '次のレベル / Next' : cleared ? 'モードへ / Mode' : '再挑戦 / Retry';
+  overlay('result', title, 'SCORE ' + score + (review ? '\n復習 / Review\n' + review : ''), action, caption);
+  if (cleared && !final && !review) {
+    $('wait').hidden = false;
+    $('wait').onclick = () => { clearTimeout(timer); $('wait').hidden = true; };
+    timer = setTimeout(advance, 4500);
+  }
+}
+function move(direction) {
+  const order = wave.filter(enemy => !enemy.node.disabled).sort((a,b) => a.slot-b.slot);
+  if (phase !== 'play' || !order.length) return;
+  choose(order[(order.indexOf(selected)+direction+order.length)%order.length]);
+}
+function placeEnemy(enemy) {
+  const age = elapsed - enemy.born;
+  const flight = Math.min(1, age / launchDuration);
+  const progress = reducedMotion?.matches ? 1 : flight * (2 - flight);
+  const destinationX = 19 + enemy.slot * 31;
+  const destinationY = enemy.slot === 1 ? 24 : 30;
+  const drift = Math.max(0, age - launchDuration);
+  const descent = (arcade ? 2.5 : 1.65) + level * .4;
+  enemy.x = 50 + (destinationX - 50) * progress;
+  enemy.y = 12 + (destinationY - 12) * progress + drift * descent;
+  if (!reducedMotion?.matches) {
+    const route = enemyRoutes[enemy.slot];
+    const sway = Math.sin(drift * 2 * Math.PI / route.period + route.phase);
+    enemy.x += sway * (route.width + level) * Math.min(1, drift / .5);
+  }
+  enemy.node.disabled = flight < 1;
+  enemy.node.style.left = enemy.x + '%';
+  enemy.node.style.top = enemy.y + '%';
+  enemy.node.style.setProperty('--launch-scale', String(.45 + .55 * progress));
+}
+function frame(now) {
+  const dt = Math.min(.05, (now-lastFrame)/1000 || 0);
+  lastFrame = now;
+  if (phase === 'play' && !document.hidden) {
+    elapsed += dt * (!arcade && answer ? .3 : 1);
+    populate();
+    for (const enemy of wave) {
+      placeEnemy(enemy);
+      if (!enemy.node.disabled && enemy.y >= defenseLine) {
+        damage(true);
+        requestAnimationFrame(frame);
+        return;
+      }
+    }
+    if (!selected) choose(wave.find(enemy => !enemy.node.disabled));
+    const distance = (selected?.x ?? 50) - shipX;
+    shipX += distance * Math.min(1, dt * 8);
+    const tilt = Math.max(-22, Math.min(22, distance * 1.3));
+    bank += (tilt - bank) * Math.min(1, dt * 10);
+    $('ship').style.left = shipX + '%';
+    $('ship').style.setProperty('--bank', bank + 'deg');
+    if (arcade && elapsed >= nextBullet && phase === 'play') {
+      nextBullet = elapsed + 3.1 - level*.4;
+      const active = wave.filter(enemy => !enemy.node.disabled);
+      const source = active[Math.floor(Math.random() * active.length)];
+      if (source) {
+        const node = document.createElement('div');
+        node.className = 'bullet';
+        $('bolts').append(node);
+        bullets.push({node,x:source.x,y:parseFloat(source.node.style.top)});
+      }
+    }
+    for (const bullet of bullets) {
+      bullet.y += dt * (25 + level*4);
+      bullet.node.style.left = bullet.x+'%';
+      bullet.node.style.top = bullet.y+'%';
+      const hit = bullet.y > 82 && bullet.y < 94 && Math.abs(bullet.x-shipX) < 4;
+      if (hit) { damage(); break; }
+      if (bullet.y > 100) bullet.node.remove();
+    }
+    bullets = bullets.filter(bullet => bullet.y <= 100);
+  }
+  requestAnimationFrame(frame);
+}
+modes.forEach(button => button.onclick = () => ready(button.dataset.mode));
+$('fire').onclick = fire;
+$('erase').onclick = () => { answer = answer.slice(0,-1); update(); };
+$('extra').onclick = () => { shift = !shift; board(); };
+$('light-mode').onclick = () => { lightMode = !lightMode; board(); };
+$('hint').onclick = () => {
+  if (phase !== 'play' || !selected) return;
+  const enemy = selected;
+  mistakes.set(enemy.prompt, enemy.reading);
+  $('message').textContent = enemy.prompt + ' → ' + enemy.reading + ' · ヒント / Hint';
+  remove(enemy);
+  queue.push({prompt:enemy.prompt, reading:enemy.reading});
+  populate();
+  update();
+};
+$('previous').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('pause').onclick = () => overlay('paused','一時停止 / Paused','', () => {
+  phase = 'play';
+  music();
+  $('overlay').hidden = true;
+  board();
+  update();
+}, '再開 / Resume');
+$('sound').onclick = () => {
+  $('audio').hidden = !$('audio').hidden;
+  $('sound').setAttribute('aria-expanded', String(!$('audio').hidden));
+};
+$('mute').onclick = () => {
+  enableAudio();
+  saved.mute = !saved.mute;
+  $('mute').setAttribute('aria-pressed', String(saved.mute));
+  music();
+  save();
+};
+for (const [id,key] of [['musicVolume','music'],['effectVolume','effect']]) {
+  $(id).oninput = () => { saved[key] = Number($(id).value); if (key === 'music') music(); save(); };
+}
+const motionButton = $('background-motion');
+function applyBackgroundMotion() {
+  const enabled = saved.backgroundMotion ?? !reducedMotion?.matches;
+  motionButton.setAttribute('aria-pressed', String(enabled));
+  $('arena').classList.toggle('background-static', !enabled);
+}
+motionButton.onclick = () => {
+  saved.backgroundMotion = motionButton.getAttribute('aria-pressed') !== 'true';
+  applyBackgroundMotion();
+  save();
+};
+reducedMotion?.addEventListener?.('change', applyBackgroundMotion);
+applyBackgroundMotion();
+
+document.addEventListener('visibilitychange', music);
+document.addEventListener('keydown', event => {
+  if (phase !== 'play' || event.altKey || event.metaKey || event.ctrlKey ||
+      ['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName) || event.target.isContentEditable) return;
+  if (/^[123]$/.test(event.key)) {
+    event.preventDefault();
+    choose(wave.find(enemy => enemy.slot === Number(event.key) - 1));
+    return;
+  }
+  if ((event.code === 'Space' || event.key === ' ') && !event.target.closest('#audio, #sound')) {
+    event.preventDefault();
+    if (!event.repeat) fire();
+    return;
+  }
+  const id = {Backspace:'erase',ArrowLeft:'previous',ArrowRight:'next',Escape:'pause'}[event.key];
+  if (id) { event.preventDefault(); $(id).click(); }
+});
+ready(mode);
+requestAnimationFrame(frame);
