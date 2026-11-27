@@ -107,10 +107,8 @@ function effect(name) {
   sounds[name].forEach((freq,i) => tone(freq, .1, 'triangle', i * .07));
 }
 function board() {
-  const light = mode === 'hira' && lightMode;
-  const toggle = $('light-mode');
-  toggle.hidden = mode !== 'hira';
-  toggle.setAttribute('aria-pressed', String(light));
+  const light = lightMode;
+  $('light-mode').setAttribute('aria-pressed', String(light));
   $('extra').hidden = light;
   $('board').classList.toggle('light-board', light);
   $('board').replaceChildren();
@@ -118,11 +116,11 @@ function board() {
   renderedTarget = selected;
   renderedPhase = phase;
   const nextKana = selected?.reading[answer.length];
-  const choices = light ? lightChoices(nextKana) : (shift ? extra : rows).join('');
+  const choices = light ? lightChoices(nextKana) : kana((shift ? extra : rows).join(''), mode);
   for (const c of choices) {
     if (c === '　') { $('board').append(document.createElement('span')); continue; }
     const key = document.createElement('button');
-    key.textContent = kana(c, mode);
+    key.textContent = c;
     key.disabled = phase !== 'play' || (light && !nextKana);
     key.onclick = () => {
       if (phase !== 'play' || !selected || answer.length >= 12) return;
@@ -147,7 +145,7 @@ function board() {
 }
 function lightChoices(correct) {
   if (!correct) return ['—', '—', '—', '—'];
-  const pool = lightKana.filter(c => c !== correct);
+  const pool = lightKana.map(c => kana(c, mode)).filter(c => c !== correct);
   const choices = Array.from({length: 3}, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   choices.splice(Math.floor(Math.random() * 4), 0, correct);
   return choices;
@@ -158,7 +156,7 @@ const reserveIcons = Array.from({length: fleetSize - 1}, () => {
   return icon;
 });
 function update() {
-  if (mode === 'hira' && lightMode &&
+  if (lightMode &&
       (renderedAnswer !== answer || renderedTarget !== selected || renderedPhase !== phase)) board();
   $('level').textContent = String(level + 1).padStart(2, '0');
   $('hits').textContent = hits + ' / 10';

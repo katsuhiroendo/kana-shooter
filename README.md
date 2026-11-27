@@ -9,7 +9,7 @@ The HTML also opens directly. Serving over HTTP gives progress a stable browser 
 - Click/tap a target or use 1–3 or Left/Right. A partial reading is retained per target. Tab selects kana buttons and Enter activates a focused button. Click/tap Fire to submit, or press Space during play. Backspace erases a character. Background motion can be changed in Settings and follows the browser’s reduced-motion preference by default.
 - Enemies launch from the mothership. A defeated enemy leaves its slot empty for at least 1.15 seconds before a replacement begins its launch. Hints return the revealed enemy to the queue. Review appears after a level with mistakes or hints.
 - The language selector updates the interface during play. English is the default. Vietnamese, Thai, Malay, Indonesian, Spanish, and Japanese are also available.
-- In Hiragana, switch to Light mode to choose the next character from four options. Switching keeps the current answer.
+- In any writing system, switch to Light mode to choose the next character from four options. Katakana uses katakana choices, and Hiragana and Kanji use hiragana choices. Switching keeps the current answer.
 - Settings offers three looping tracks: Neon Night (chill), Retro Grid (8-bit), and Battle Rush (fast action). Neon Night is the approved Suno take B, edited for looping. The other tracks and sound effects are synthesized. See [the Suno prompt](SUNO.md) for the Neon Night production brief.
 - Progress, best level scores, language, and audio settings are stored locally. No account is required.
 
