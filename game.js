@@ -219,7 +219,6 @@ const reserveIcons = Array.from({length: fleetSize - 1}, () => {
 function update() {
   if (lightMode &&
       (renderedAnswer !== answer || renderedTarget !== selected || renderedPhase !== phase)) board();
-  $('save-exit').hidden = !['play', 'paused'].includes(phase);
   $('continue-game').hidden = phase !== 'ready' || saved.checkpoint?.version !== 1;
   $('level').textContent = String(level + 1).padStart(2, '0');
   $('hits').textContent = hits + ' / 10';
@@ -345,23 +344,30 @@ function start(keepFleet = false) {
   update();
 }
 function saveAndExit() {
-  if (phase !== 'play' && phase !== 'paused') return;
-  const previous = saved.checkpoint;
-  saved.checkpoint = {
-    version: 1, mode, level, arcade, shift, lightMode, score, hits, lives, streak,
-    elapsed, nextBullet, launchAfter, shipX, bank, answer, queue,
-    targetSlot: selected?.slot, mistakes: [...mistakes],
-    enemies: wave.map(({prompt, reading, draft, slot, born}) => ({prompt, reading, draft, slot, born})),
-    bullets: bullets.map(({x, y}) => ({x, y}))
-  };
-  if (!save()) {
-    saved.checkpoint = previous;
-    setMessage(() => t('saveFailed'));
-    return;
+  if (phase === 'play' || phase === 'paused') {
+    const previous = saved.checkpoint;
+    saved.checkpoint = {
+      version: 1, mode, level, arcade, shift, lightMode, score, hits, lives, streak,
+      elapsed, nextBullet, launchAfter, shipX, bank, answer, queue,
+      targetSlot: selected?.slot, mistakes: [...mistakes],
+      enemies: wave.map(({prompt, reading, draft, slot, born}) => ({prompt, reading, draft, slot, born})),
+      bullets: bullets.map(({x, y}) => ({x, y}))
+    };
+    if (!save()) {
+      saved.checkpoint = previous;
+      setMessage(() => t('saveFailed'));
+      return;
+    }
+    ready(mode);
+    setMessage(() => t('gameSaved'));
+    $('continue-game').focus();
+  } else {
+    if (save()) {
+      setMessage(() => t('gameSaved'));
+    } else {
+      setMessage(() => t('saveFailed'));
+    }
   }
-  ready(mode);
-  setMessage(() => t('gameSaved'));
-  $('continue-game').focus();
 }
 function continueGame() {
   const checkpoint = saved.checkpoint;

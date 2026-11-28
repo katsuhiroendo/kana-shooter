@@ -374,7 +374,37 @@ footer{border-color:#ff6b8b;background:linear-gradient(123deg,#c93452 0 2%,#2510
 .enemy.target .enemy-label{color:#fff2b4}
 .enemy-key{z-index:1;left:12%;top:16%;color:#fff2d8}
 #continue-game{display:block;margin:8px auto 0}
-#save-exit{max-width:100%;overflow-wrap:anywhere}
+.fire-sub-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+#save-exit {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 32px;
+  padding: 4px 14px;
+  background: linear-gradient(145deg, #2a1127, #170d1e);
+  border: 1px solid #a64964;
+  color: #ffd6e6;
+  border-radius: 6px;
+  cursor: pointer;
+  box-shadow: 0 0 6px rgba(166, 73, 100, 0.3);
+  transition: all 0.2s ease;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#save-exit:hover {
+  background: linear-gradient(145deg, #44173d, #25102a);
+  border-color: #ff76a5;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 118, 165, 0.5);
+}
+#save-exit:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
 .arena-dock .arena-controls{flex-wrap:wrap}
 
 /* JLS Integration & Auth Gate */
