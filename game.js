@@ -208,7 +208,7 @@ function renderLanguage() {
   $('message').textContent = messageCopy();
 }
 let mode = 'hira', level = 0, phase = 'ready', arcade = false, shift = false;
-let lightMode = false;
+let lightMode = true;
 const lightKana = [...(rows.join('').replaceAll('　', '') + extra.join(''))];
 let renderedAnswer, renderedTarget, renderedPhase;
 let wave = [], queue = [], mistakes = new Map(), bullets = [];
@@ -779,7 +779,7 @@ function setupEventListeners() {
   $('fire').onclick = fire;
   $('erase').onclick = () => { answer = answer.slice(0,-1); update(); };
   $('extra').onclick = () => { shift = !shift; board(); };
-  $('light-mode').onclick = () => { lightMode = !lightMode; board(); };
+  $('light-mode').onclick = () => { lightMode = !lightMode; saved.lightMode = lightMode; save(); board(); };
   $('hint').onclick = () => {
     if (phase !== 'play' || !selected) return;
     const enemy = selected;
@@ -895,6 +895,7 @@ async function init() {
   updateLeaderboard(false);
   storageKey = 'kana-shooter-v1:' + session.uid;
   saved = load();
+  if (saved.lightMode !== undefined) lightMode = Boolean(saved.lightMode);
 
   if (langParam && languages.includes(langParam)) {
     language = langParam;
