@@ -1,4 +1,10 @@
 const JLS_API_ORIGIN = "https://jls-prod.xendouk.workers.dev";
+let studioBest = 0;
+
+function getHighScore() {
+  const personalBest = (typeof saved !== 'undefined' && saved[mode]?.best) || 0;
+  return Math.max(personalBest, studioBest, typeof score !== 'undefined' ? score : 0);
+}
 
 function toApiMode(m) {
   if (m === 'hiragana' || m === 'hira') return 'hira';
@@ -55,6 +61,11 @@ async function updateLeaderboard(submit = false) {
   const medals = ['🥇', '🥈', '🥉'];
   const rankLabels = ['1ST', '2ND', '3RD'];
 
+  if (data && data.top3 && data.top3[0]) {
+    studioBest = Math.max(studioBest, data.top3[0].score || 0);
+    update();
+  }
+
   if (!data || !data.top3 || data.top3.length === 0) {
     rowsEl.innerHTML = [0, 1, 2].map(index => `
       <div class="sf-row rank-${index + 1} empty">
@@ -62,7 +73,7 @@ async function updateLeaderboard(submit = false) {
         <span class="sf-medal">${medals[index]}</span>
         <span class="sf-name" style="opacity:0.6;">NO RECORD</span>
         <span class="sf-lvl" style="opacity:0.6;">LV.--</span>
-        <span class="sf-score" style="opacity:0.6;">------<small>PTS</small></span>
+        <span class="sf-score" style="opacity:0.6;">--------<small>PTS</small></span>
       </div>
     `).join('');
     myBestEl.hidden = true;
@@ -73,7 +84,7 @@ async function updateLeaderboard(submit = false) {
     const isMe = Boolean(item.isMe);
     const pos = rankLabels[index] || `${index + 1}TH`;
     const medal = medals[index] || '🎖️';
-    const cleanScore = String(item.score).padStart(6, '0');
+    const cleanScore = String(item.score).padStart(8, '0');
     const cleanLevel = `LV.${String(item.level).padStart(2, '0')}`;
     const cleanName = (item.name || 'ANON').slice(0, 10).toUpperCase();
 
@@ -90,7 +101,7 @@ async function updateLeaderboard(submit = false) {
 
   if (data.myBest && data.myBest.rank > 3) {
     myBestEl.hidden = false;
-    const cleanScore = String(data.myBest.score).padStart(6, '0');
+    const cleanScore = String(data.myBest.score).padStart(8, '0');
     const cleanLevel = `LV.${String(data.myBest.level).padStart(2, '0')}`;
     const myName = (currentSession?.name || 'YOU').slice(0, 10).toUpperCase();
     myBestEl.innerHTML = `
@@ -331,7 +342,8 @@ function update() {
   $('continue-game').hidden = phase !== 'ready' || saved.checkpoint?.version !== 1;
   $('level').textContent = String(level + 1).padStart(2, '0');
   $('hits').textContent = hits + ' / 10';
-  $('score').textContent = String(score).padStart(6, '0');
+  $('score').textContent = String(score).padStart(8, '0');
+  if ($('high-score')) $('high-score').textContent = String(getHighScore()).padStart(8, '0');
   const reserves = Math.max(0, lives - 1);
   if ($('lives').textContent !== String(reserves)) $('lives').textContent = String(reserves);
   reserveIcons.forEach((icon, index) => { icon.hidden = index >= reserves; });

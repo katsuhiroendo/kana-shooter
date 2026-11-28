@@ -21,6 +21,7 @@ const translations = {
   kanji: ['Kanji','Kanji','คันจิ','Kanji','Kanji','Kanji','漢字'],
   level: ['Level','Màn','ด่าน','Peringkat','Level','Nivel','レベル'],
   score: ['Score','Điểm','คะแนน','Skor','Skor','Puntuación','スコア'],
+  highScore: ['Hi-Score','Điểm cao','คะแนนสูงสุด','Skor Tinggi','Skor Tinggi','Récord','ハイスコア'],
   hits: ['Hits','Hạ gục','ยิงสำเร็จ','Tembakan tepat','Target kena','Aciertos','撃破'],
   arena: ['Playfield','Khu vực chơi','สนามเล่น','Medan permainan','Arena permainan','Zona de juego','ゲーム画面'],
   defense: ['Defense line','Tuyến phòng thủ','แนวป้องกัน','Garis pertahanan','Garis pertahanan','Línea de defensa','防衛ライン'],
