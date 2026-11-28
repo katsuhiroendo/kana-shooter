@@ -38,8 +38,31 @@ async function fetchTop3(targetMode = mode) {
     const apiM = toApiMode(targetMode);
     const url = `${JLS_API_ORIGIN}/api/v1/kana-shooter/top3?mode=${apiM}${ticket ? `&ticket=${ticket}` : ""}`;
     const res = await fetch(url, { headers: { "Accept": "application/json" } });
-    if (!res.ok) return null;
-    return await res.json();
+    let data = res.ok ? await res.json() : null;
+
+    // If mode-specific ranking has fewer than 3 entries, supplement from studio overall ranking (mode=all)
+    if (!data || !data.top3 || data.top3.length < 3) {
+      try {
+        const allUrl = `${JLS_API_ORIGIN}/api/v1/kana-shooter/top3?mode=all${ticket ? `&ticket=${ticket}` : ""}`;
+        const allRes = await fetch(allUrl, { headers: { "Accept": "application/json" } });
+        if (allRes.ok) {
+          const allData = await allRes.json();
+          if (allData && Array.isArray(allData.top3) && allData.top3.length > 0) {
+            if (!data) data = { ok: true, mode: targetMode, top3: [], myBest: allData.myBest };
+            if (!data.top3) data.top3 = [];
+            const currentNames = new Set(data.top3.map(x => x.name));
+            for (const item of allData.top3) {
+              if (data.top3.length >= 3) break;
+              if (!currentNames.has(item.name)) {
+                data.top3.push(item);
+                currentNames.add(item.name);
+              }
+            }
+          }
+        }
+      } catch {}
+    }
+    return data;
   } catch { return null; }
 }
 
@@ -64,8 +87,22 @@ async function updateLeaderboard(submit = false) {
     }
   }
 
-  if (!data) {
-    data = await fetchTop3(mode);
+  if (!data || !data.top3 || data.top3.length < 3) {
+    const supplement = await fetchTop3(mode);
+    if (supplement && Array.isArray(supplement.top3) && supplement.top3.length > 0) {
+      if (!data) {
+        data = supplement;
+      } else {
+        const currentNames = new Set(data.top3.map(x => x.name));
+        for (const item of supplement.top3) {
+          if (data.top3.length >= 3) break;
+          if (!currentNames.has(item.name)) {
+            data.top3.push(item);
+            currentNames.add(item.name);
+          }
+        }
+      }
+    }
   }
 
   container.hidden = false;
