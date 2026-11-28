@@ -1,3 +1,95 @@
+const JLS_API_ORIGIN = "https://jls-prod.xendouk.workers.dev";
+
+async function fetchTop3(targetMode = mode) {
+  try {
+    const ticket = currentSession?.ticket || "";
+    const url = `${JLS_API_ORIGIN}/api/v1/kana-shooter/top3?mode=${targetMode}${ticket ? `&ticket=${ticket}` : ""}`;
+    const res = await fetch(url, { headers: { "Accept": "application/json" } });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+async function submitScore(targetMode = mode, targetScore = score, targetLevel = level + 1) {
+  try {
+    const ticket = currentSession?.ticket;
+    if (!ticket || targetScore <= 0) return null;
+    const res = await fetch(`${JLS_API_ORIGIN}/api/v1/kana-shooter/scores`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ticket,
+        mode: targetMode,
+        score: targetScore,
+        level: targetLevel,
+      }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+async function updateLeaderboard(submit = false) {
+  const container = $('arcade-leaderboard');
+  if (!container) return;
+  const rowsEl = $('leaderboard-rows');
+  const myBestEl = $('leaderboard-mybest');
+
+  let data = null;
+  if (submit && score > 0) {
+    data = await submitScore(mode, score, level + 1);
+  }
+  if (!data) {
+    data = await fetchTop3(mode);
+  }
+
+  if (!data || !data.top3 || data.top3.length === 0) {
+    container.hidden = true;
+    return;
+  }
+
+  container.hidden = false;
+  const medals = ['🥇', '🥈', '🥉'];
+  const rankLabels = ['1ST', '2ND', '3RD'];
+
+  rowsEl.innerHTML = data.top3.map((item, index) => {
+    const isMe = Boolean(item.isMe);
+    const pos = rankLabels[index] || `${index + 1}TH`;
+    const medal = medals[index] || '🎖️';
+    const cleanScore = String(item.score).padStart(6, '0');
+    const cleanLevel = `LV.${String(item.level).padStart(2, '0')}`;
+    const cleanName = (item.name || 'ANON').slice(0, 10).toUpperCase();
+
+    return `
+      <div class="sf-row rank-${index + 1} ${isMe ? 'is-me' : ''}">
+        <span class="sf-pos">${pos}</span>
+        <span class="sf-medal">${medal}</span>
+        <span class="sf-name">${cleanName}${isMe ? ' <b class="sf-you">YOU</b>' : ''}</span>
+        <span class="sf-lvl">${cleanLevel}</span>
+        <span class="sf-score">${cleanScore}<small>PTS</small></span>
+      </div>
+    `;
+  }).join('');
+
+  if (data.myBest && data.myBest.rank > 3) {
+    myBestEl.hidden = false;
+    const cleanScore = String(data.myBest.score).padStart(6, '0');
+    const cleanLevel = `LV.${String(data.myBest.level).padStart(2, '0')}`;
+    const myName = (currentSession?.name || 'YOU').slice(0, 10).toUpperCase();
+    myBestEl.innerHTML = `
+      <div class="sf-row my-rank is-me">
+        <span class="sf-pos">${data.myBest.rank}TH</span>
+        <span class="sf-medal">👤</span>
+        <span class="sf-name">${myName} <b class="sf-you">YOUR BEST</b></span>
+        <span class="sf-lvl">${cleanLevel}</span>
+        <span class="sf-score">${cleanScore}<small>PTS</small></span>
+      </div>
+    `;
+  } else {
+    myBestEl.hidden = true;
+  }
+}
+
 const $ = id => document.getElementById(id);
 const modes = [...document.querySelectorAll('[data-mode]')];
 const languageButtons = document.querySelectorAll('[data-language]');
@@ -254,6 +346,7 @@ function overlay(kind, title, details, action, label) {
   $('start').onclick = action;
   board();
   update();
+  updateLeaderboard(kind === 'result' && typeof cleared !== 'undefined' && cleared);
 }
 function ready(newMode) {
   mode = newMode;
@@ -361,6 +454,7 @@ function saveAndExit() {
     ready(mode);
     setMessage(() => t('gameSaved'));
     $('continue-game').focus();
+    updateLeaderboard(true);
   } else {
     if (save()) {
       setMessage(() => t('gameSaved'));
@@ -735,6 +829,7 @@ async function init() {
   if (ticketParam) {
     session = await verifyTicket(ticketParam, SHARED_SECRET);
     if (session) {
+      session.ticket = ticketParam;
       try {
         sessionStorage.setItem('kana-shooter-jls-session', JSON.stringify(session));
       } catch {}

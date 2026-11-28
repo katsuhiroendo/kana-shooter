@@ -456,3 +456,161 @@ footer{border-color:#ff6b8b;background:linear-gradient(123deg,#c93452 0 2%,#2510
 .player-badge strong {
   color: #fff;
 }
+
+/* Street Fighter Style Arcade Leaderboard */
+.arcade-leaderboard {
+  margin: 14px 0 16px;
+  background: radial-gradient(ellipse at 50% 0%, #2e081f 0%, #120718 70%, #09030c 100%);
+  border: 2px solid #ff3b69;
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 0 16px rgba(255, 59, 105, 0.45), inset 0 0 12px rgba(255, 180, 0, 0.2);
+  transform: skewX(-2deg);
+}
+
+.leaderboard-banner {
+  text-align: center;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(255, 180, 0, 0.4);
+}
+
+.leaderboard-tag {
+  display: block;
+  font-family: "Black Ops One", monospace, system-ui;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  color: #ff9d52;
+  text-shadow: 0 0 8px rgba(255, 157, 82, 0.8);
+}
+
+.leaderboard-subtag {
+  display: block;
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-size: 18px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  background: linear-gradient(180deg, #fff7bd 0%, #ffc000 45%, #ff4d00 80%, #990000 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(255, 180, 0, 0.6));
+  margin-top: 1px;
+}
+
+.leaderboard-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sf-row {
+  display: grid;
+  grid-template-columns: 36px 22px 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-family: "Chakra Petch", monospace, system-ui;
+  background: linear-gradient(90deg, rgba(30, 10, 25, 0.9) 0%, rgba(15, 6, 20, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: transform 0.2s ease;
+}
+
+.sf-row.rank-1 {
+  border: 2px solid #ffd700;
+  background: linear-gradient(90deg, rgba(80, 50, 0, 0.6) 0%, rgba(30, 15, 5, 0.95) 100%);
+  box-shadow: 0 0 10px rgba(255, 215, 0, 0.4), inset 0 0 6px rgba(255, 215, 0, 0.25);
+}
+
+.sf-row.rank-2 {
+  border: 1.5px solid #dcdcdc;
+  background: linear-gradient(90deg, rgba(50, 55, 70, 0.5) 0%, rgba(20, 22, 30, 0.95) 100%);
+  box-shadow: 0 0 8px rgba(220, 220, 220, 0.3);
+}
+
+.sf-row.rank-3 {
+  border: 1.5px solid #d47b38;
+  background: linear-gradient(90deg, rgba(65, 30, 15, 0.5) 0%, rgba(25, 12, 10, 0.95) 100%);
+  box-shadow: 0 0 8px rgba(212, 123, 56, 0.3);
+}
+
+.sf-row.is-me {
+  outline: 2px solid #56dfff;
+  outline-offset: 1px;
+  box-shadow: 0 0 12px rgba(86, 223, 255, 0.5);
+}
+
+.sf-pos {
+  font-family: "Black Ops One", monospace;
+  font-size: 13px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.rank-1 .sf-pos { color: #ffe600; text-shadow: 0 0 8px #ffb300; }
+.rank-2 .sf-pos { color: #f0f0f0; text-shadow: 0 0 6px #ffffff; }
+.rank-3 .sf-pos { color: #ff9e59; text-shadow: 0 0 6px #ff7300; }
+
+.sf-medal {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.sf-name {
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  letter-spacing: 0.05em;
+}
+
+.sf-you {
+  display: inline-block;
+  background: #56dfff;
+  color: #0b0d19;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 4px;
+  border-radius: 3px;
+  margin-left: 4px;
+  vertical-align: middle;
+  animation: sf-blink 0.9s infinite alternate;
+}
+
+@keyframes sf-blink {
+  0% { opacity: 0.7; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1.05); }
+}
+
+.sf-lvl {
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff9dcf;
+  margin-right: 4px;
+}
+
+.sf-score {
+  font-family: "Black Ops One", monospace;
+  font-size: 14px;
+  color: #ffe685;
+  text-shadow: 0 0 6px rgba(255, 230, 133, 0.6);
+  letter-spacing: 0.05em;
+}
+
+.sf-score small {
+  font-family: "Chakra Petch", sans-serif;
+  font-size: 9px;
+  color: #ff946b;
+  margin-left: 2px;
+}
+
+.leaderboard-mybest {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(86, 223, 255, 0.35);
+}
