@@ -73,7 +73,7 @@ async function updateLeaderboard(submit = false) {
         <span class="sf-medal">${medals[index]}</span>
         <span class="sf-name" style="opacity:0.6;">NO RECORD</span>
         <span class="sf-lvl" style="opacity:0.6;">LV.--</span>
-        <span class="sf-score" style="opacity:0.6;">--------<small>PTS</small></span>
+        <span class="sf-score" style="opacity:0.6;">-----<small>PTS</small></span>
       </div>
     `).join('');
     myBestEl.hidden = true;
@@ -84,7 +84,7 @@ async function updateLeaderboard(submit = false) {
     const isMe = Boolean(item.isMe);
     const pos = rankLabels[index] || `${index + 1}TH`;
     const medal = medals[index] || '🎖️';
-    const cleanScore = String(item.score).padStart(8, '0');
+    const cleanScore = String(item.score).padStart(5, '0');
     const cleanLevel = `LV.${String(item.level).padStart(2, '0')}`;
     const cleanName = (item.name || 'ANON').slice(0, 10).toUpperCase();
 
@@ -101,7 +101,7 @@ async function updateLeaderboard(submit = false) {
 
   if (data.myBest && data.myBest.rank > 3) {
     myBestEl.hidden = false;
-    const cleanScore = String(data.myBest.score).padStart(8, '0');
+    const cleanScore = String(data.myBest.score).padStart(5, '0');
     const cleanLevel = `LV.${String(data.myBest.level).padStart(2, '0')}`;
     const myName = (currentSession?.name || 'YOU').slice(0, 10).toUpperCase();
     myBestEl.innerHTML = `
@@ -342,8 +342,8 @@ function update() {
   $('continue-game').hidden = phase !== 'ready' || saved.checkpoint?.version !== 1;
   $('level').textContent = String(level + 1).padStart(2, '0');
   $('hits').textContent = hits + ' / 10';
-  $('score').textContent = String(score).padStart(8, '0');
-  if ($('high-score')) $('high-score').textContent = String(getHighScore()).padStart(8, '0');
+  $('score').textContent = String(score).padStart(5, '0');
+  if ($('high-score')) $('high-score').textContent = String(getHighScore()).padStart(5, '0');
   const reserves = Math.max(0, lives - 1);
   if ($('lives').textContent !== String(reserves)) $('lives').textContent = String(reserves);
   reserveIcons.forEach((icon, index) => { icon.hidden = index >= reserves; });
@@ -375,7 +375,7 @@ function overlay(kind, title, details, action, label) {
   $('start').onclick = action;
   board();
   update();
-  updateLeaderboard(kind === 'result' && typeof cleared !== 'undefined' && cleared);
+  if (kind === 'ready') updateLeaderboard(false);
 }
 function ready(newMode) {
   mode = newMode;
@@ -700,6 +700,7 @@ function finish(cleared) {
   overlay('result', () => t(title), () => t('score') + ' ' + score +
     (cleared ? ' (BONUS +' + clearBonus + ' PTS! +1 JET)' : '') +
     (review ? '\n' + t('review') + '\n' + review : ''), action, caption);
+  updateLeaderboard(score > 0);
   if (cleared && !isAllClear && !review) {
     $('wait').hidden = false;
     $('wait').onclick = () => { clearTimeout(timer); $('wait').hidden = true; };
@@ -718,14 +719,15 @@ function placeEnemy(enemy) {
   const destinationX = 19 + enemy.slot * 31;
   const destinationY = enemy.slot === 1 ? 24 : 30;
   const drift = Math.max(0, age - launchDuration);
-  const speedFactor = Math.min(12, Math.sqrt(level) * 1.25);
-  const descent = (arcade ? 2.5 : 1.65) + speedFactor * 0.35;
+  // Very gentle descent so learners have plenty of time to read and choose
+  const speedBonus = Math.min(0.45, (level / 98) * 0.45);
+  const descent = (arcade ? 0.95 : 0.55) + speedBonus;
   enemy.x = 50 + (destinationX - 50) * progress;
   enemy.y = 12 + (destinationY - 12) * progress + drift * descent;
   if (!reducedMotion?.matches) {
     const route = enemyRoutes[enemy.slot];
     const sway = Math.sin(drift * 2 * Math.PI / route.period + route.phase);
-    const swayWidth = Math.min(16, route.width + Math.sqrt(level) * 0.8);
+    const swayWidth = Math.min(10, route.width + Math.sqrt(level) * 0.3);
     enemy.x += sway * swayWidth * Math.min(1, drift / .5);
   }
   enemy.node.disabled = flight < 1;

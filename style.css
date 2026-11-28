@@ -78,10 +78,10 @@ nav button{border-radius:6px;border-bottom-width:3px;background:linear-gradient(
 nav button[aria-pressed=true]{color:#f7efff;border-color:#ab86ff;background:linear-gradient(#513089,#2b1d55);box-shadow:0 0 12px #a078ff48}
 .left,.console{background:linear-gradient(145deg,#232042,#11162d 44%,#121126);border:1px solid #6855a1;box-shadow:inset 0 1px #e2c1ff28,0 8px 24px #0006}
 .left{padding:10px}
-.hud{display:grid;grid-template-columns:0.8fr 1.5fr 1.5fr 1fr;gap:5px;padding:0 0 8px}
+.hud{display:grid;grid-template-columns:0.8fr 1.35fr 1.35fr 0.9fr;gap:5px;padding:0 0 8px}
 .counter{min-width:0;padding:5px 7px 6px;display:grid;gap:3px;border:1px solid #433876;border-left:2px solid #745fc7;background:linear-gradient(#0a0b21,#121630);box-shadow:inset 0 0 11px #0005;border-radius:5px}
 .counter span{font:700 clamp(8px,1.65vw,11px)/1.05 system-ui,sans-serif;color:#c7c4e7;letter-spacing:.07em;white-space:nowrap}
-.counter strong{font:900 clamp(14px,3vw,24px)/1 ui-monospace,monospace;letter-spacing:.035em;color:var(--arcade-cyan);text-shadow:0 0 10px #59edff70;white-space:nowrap}
+.counter strong{font:900 clamp(13px,2vw,19px)/1 ui-monospace,monospace;letter-spacing:.02em;color:var(--arcade-cyan);text-shadow:0 0 10px #59edff70;white-space:nowrap}
 .score-counter{border-left-color:#f6ad61}
 .score-counter strong{color:var(--arcade-gold);text-shadow:0 0 11px #f8ab567a}
 #arena{border-color:#9a71ed;box-shadow:0 0 0 3px #100c2d,0 0 18px #b164fa4d,inset 0 0 30px #07071c}
