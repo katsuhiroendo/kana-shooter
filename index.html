@@ -1,4 +1,74 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101326"><title>Kana Shooter</title><link rel="stylesheet" href="style.css?v=20261128_6"><style>.hud{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;padding:0 0 8px!important;width:100%!important;box-sizing:border-box!important}.counter{min-width:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:4px 6px!important;overflow:hidden!important;white-space:nowrap!important}.counter.level-counter{flex:0 1 78px!important;max-width:88px!important}.counter.hits-counter{flex:0 1 78px!important;max-width:88px!important}.counter.score-counter{flex:1 1 115px!important;max-width:135px!important}.counter.hiscore-counter{flex:1 1 125px!important;max-width:145px!important}.counter span{white-space:nowrap!important;font-size:clamp(9px,1.15vw,12px)!important;margin-right:3px!important}.counter strong{white-space:nowrap!important;font-size:clamp(12px,1.55vw,18px)!important}</style><script defer src="content.js"></script><script defer src="locales.js"></script><script defer src="game.js?v=20261128_6"></script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101326"><title>Kana Shooter</title><link rel="stylesheet" href="style.css?v=20261128_7"><style>
+.hud {
+  display: grid !important;
+  grid-template-columns: 0.85fr 1.35fr 1.45fr 0.85fr !important;
+  gap: 8px !important;
+  padding: 0 0 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.counter {
+  min-width: 0 !important;
+  min-height: 42px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 6px 11px !important;
+  border: 2px solid #d34d71 !important;
+  border-radius: 4px !important;
+  background: linear-gradient(125deg, #b83351 0 8%, transparent 8% 10%, #782640 10% 13%, transparent 13%), #160e1c !important;
+  box-shadow: inset 0 0 10px rgba(184, 51, 81, 0.35) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  white-space: nowrap !important;
+}
+.counter span {
+  font-family: "Chakra Petch", system-ui, sans-serif !important;
+  font-style: italic !important;
+  font-weight: 700 !important;
+  font-size: clamp(11px, 1.3vw, 15px) !important;
+  color: #fff1fa !important;
+  white-space: nowrap !important;
+  letter-spacing: 0.03em !important;
+  margin-right: 4px !important;
+}
+.counter strong {
+  font-family: "Black Ops One", ui-monospace, monospace !important;
+  font-size: clamp(16px, 2.1vw, 25px) !important;
+  font-weight: 400 !important;
+  color: var(--gold) !important;
+  text-shadow: 0 0 10px rgba(255, 157, 82, 0.6) !important;
+  white-space: nowrap !important;
+  letter-spacing: 0.06em !important;
+}
+.counter.score-counter strong {
+  color: #ffce45 !important;
+  text-shadow: 0 0 12px rgba(255, 206, 69, 0.65) !important;
+}
+.counter.hiscore-counter {
+  border-color: #ff496d !important;
+}
+.counter.hiscore-counter strong {
+  color: #ff6e8d !important;
+  text-shadow: 0 0 12px rgba(255, 73, 109, 0.7) !important;
+}
+@media (max-width: 700px) {
+  .hud {
+    gap: 4px !important;
+    padding-bottom: 6px !important;
+  }
+  .counter {
+    min-height: 36px !important;
+    padding: 4px 6px !important;
+  }
+  .counter span {
+    font-size: clamp(9px, 1.2vw, 12px) !important;
+  }
+  .counter strong {
+    font-size: clamp(13px, 1.8vw, 18px) !important;
+  }
+}
+</style><script defer src="content.js"></script><script defer src="locales.js"></script><script defer src="game.js?v=20261128_7"></script></head><body>
 <audio id="bgm" src="assets/neon-night.mp3" preload="auto" loop></audio>
 <main>
 <header class="marquee">
