@@ -1,9 +1,16 @@
 const JLS_API_ORIGIN = "https://jls-prod.xendouk.workers.dev";
 
+function toApiMode(m) {
+  if (m === 'hiragana' || m === 'hira') return 'hira';
+  if (m === 'katakana' || m === 'kata') return 'kata';
+  return 'kanji';
+}
+
 async function fetchTop3(targetMode = mode) {
   try {
     const ticket = currentSession?.ticket || "";
-    const url = `${JLS_API_ORIGIN}/api/v1/kana-shooter/top3?mode=${targetMode}${ticket ? `&ticket=${ticket}` : ""}`;
+    const apiM = toApiMode(targetMode);
+    const url = `${JLS_API_ORIGIN}/api/v1/kana-shooter/top3?mode=${apiM}${ticket ? `&ticket=${ticket}` : ""}`;
     const res = await fetch(url, { headers: { "Accept": "application/json" } });
     if (!res.ok) return null;
     return await res.json();
@@ -14,12 +21,13 @@ async function submitScore(targetMode = mode, targetScore = score, targetLevel =
   try {
     const ticket = currentSession?.ticket;
     if (!ticket || targetScore <= 0) return null;
+    const apiM = toApiMode(targetMode);
     const res = await fetch(`${JLS_API_ORIGIN}/api/v1/kana-shooter/scores`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ticket,
-        mode: targetMode,
+        mode: apiM,
         score: targetScore,
         level: targetLevel,
       }),
@@ -43,14 +51,23 @@ async function updateLeaderboard(submit = false) {
     data = await fetchTop3(mode);
   }
 
-  if (!data || !data.top3 || data.top3.length === 0) {
-    container.hidden = true;
-    return;
-  }
-
   container.hidden = false;
   const medals = ['🥇', '🥈', '🥉'];
   const rankLabels = ['1ST', '2ND', '3RD'];
+
+  if (!data || !data.top3 || data.top3.length === 0) {
+    rowsEl.innerHTML = [0, 1, 2].map(index => `
+      <div class="sf-row rank-${index + 1} empty">
+        <span class="sf-pos">${rankLabels[index]}</span>
+        <span class="sf-medal">${medals[index]}</span>
+        <span class="sf-name" style="opacity:0.6;">NO RECORD</span>
+        <span class="sf-lvl" style="opacity:0.6;">LV.--</span>
+        <span class="sf-score" style="opacity:0.6;">------<small>PTS</small></span>
+      </div>
+    `).join('');
+    myBestEl.hidden = true;
+    return;
+  }
 
   rowsEl.innerHTML = data.top3.map((item, index) => {
     const isMe = Boolean(item.isMe);
@@ -419,8 +436,11 @@ function start(keepFleet = false) {
   clearField();
   phase = 'play';
   music();
-  score = hits = streak = elapsed = 0;
-  if (keepFleet !== true) lives = fleetSize;
+  if (keepFleet !== true) {
+    score = 0;
+    lives = fleetSize;
+  }
+  hits = streak = elapsed = 0;
   $('ship').hidden = false;
   launchAfter = [0, .3, .6];
   nextBullet = 3;
@@ -577,9 +597,11 @@ function fire() {
   remove(enemy);
   hits++;
   streak++;
-  score += 100 + Math.min(streak-1, 5)*20;
+  const distPoints = enemy.y <= 40 ? 100 : (enemy.y <= 62 ? 50 : 10);
+  const comboBonus = Math.min(streak - 1, 5) * 10;
+  score += distPoints + comboBonus;
   const combo = streak;
-  setMessage(() => '✓ ' + enemy.reading + (combo > 1 ? ' · ' + combo + ' ' + t('combo') : ''));
+  setMessage(() => '✓ ' + enemy.reading + ' (+' + distPoints + ')' + (combo > 1 ? ' · ' + combo + ' ' + t('combo') : ''));
   effect('hit');
   if (hits === 10) {
     recordClear();
@@ -597,6 +619,7 @@ function damage(breach = false) {
   if (phase !== 'play') return;
   lives--;
   streak = 0;
+  score = Math.max(0, score - 300);
   phase = 'respawn';
   burst($('ship'), 'ship-blast');
   $('ship').hidden = true;
@@ -632,6 +655,11 @@ function recordClear() {
   save();
 }
 function finish(cleared) {
+  let clearBonus = 0;
+  if (cleared) {
+    clearBonus = Math.floor(Math.random() * 201) + 300;
+    score += clearBonus;
+  }
   const review = [...mistakes].map(([q,a]) => q + ' → ' + a).join(' · ');
   const maxLvl = (words[mode]?.length || 1) - 1;
   const isLastLevelInMode = level >= maxLvl;
@@ -643,11 +671,11 @@ function finish(cleared) {
   let advance;
   let caption;
   if (!isLastLevelInMode) {
-    advance = () => { level++; start(true); };
+    advance = () => { level++; lives++; start(true); };
     caption = 'nextLevel';
   } else if (hasNextMode) {
     const nextMode = modeOrder[currentModeIndex + 1];
-    advance = () => { ready(nextMode); start(true); };
+    advance = () => { ready(nextMode); lives++; start(true); };
     caption = 'nextMode';
   } else {
     advance = () => { ready('hira'); };
@@ -658,6 +686,7 @@ function finish(cleared) {
   const title = cleared ? (isAllClear ? 'complete' : 'clear') : 'over';
   const action = cleared ? advance : start;
   overlay('result', () => t(title), () => t('score') + ' ' + score +
+    (cleared ? ' (BONUS +' + clearBonus + ' PTS! +1 JET)' : '') +
     (review ? '\n' + t('review') + '\n' + review : ''), action, caption);
   if (cleared && !isAllClear && !review) {
     $('wait').hidden = false;
@@ -863,6 +892,7 @@ async function init() {
   }
 
   currentSession = session;
+  updateLeaderboard(false);
   storageKey = 'kana-shooter-v1:' + session.uid;
   saved = load();
 
