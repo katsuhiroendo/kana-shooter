@@ -258,7 +258,8 @@ function overlay(kind, title, details, action, label) {
 }
 function ready(newMode) {
   mode = newMode;
-  level = Math.min(2, Math.max(0, saved[mode]?.next || 0));
+  const maxLvl = (words[mode]?.length || 1) - 1;
+  level = Math.min(maxLvl, Math.max(0, saved[mode]?.next || 0));
   score = hits = 0;
   lives = fleetSize;
   arcade = $('difficulty').value === 'arcade';
@@ -520,24 +521,45 @@ function damage(breach = false) {
   }, 1050);
 }
 function recordClear() {
+  const maxLvl = (words[mode]?.length || 1) - 1;
   const record = saved[mode] || {};
+  const isFinal = level >= maxLvl;
   saved[mode] = {
-    next: Math.max(record.next || 0, Math.min(level + 1, 2)),
-    best: Math.max(record.best || 0, score)
+    next: isFinal ? 0 : Math.max(record.next || 0, level + 1),
+    best: Math.max(record.best || 0, score),
+    clearedAll: record.clearedAll || isFinal
   };
   save();
 }
 function finish(cleared) {
   const review = [...mistakes].map(([q,a]) => q + ' → ' + a).join(' · ');
-  const final = level === 2;
-  const advance = () => { if (!final) level++; start(true); };
+  const maxLvl = (words[mode]?.length || 1) - 1;
+  const isLastLevelInMode = level >= maxLvl;
+  const modeOrder = ['hira', 'kata', 'kanji'];
+  const currentModeIndex = modeOrder.indexOf(mode);
+  const hasNextMode = currentModeIndex >= 0 && currentModeIndex < modeOrder.length - 1;
+  const isAllClear = isLastLevelInMode && !hasNextMode;
+
+  let advance;
+  let caption;
+  if (!isLastLevelInMode) {
+    advance = () => { level++; start(true); };
+    caption = 'nextLevel';
+  } else if (hasNextMode) {
+    const nextMode = modeOrder[currentModeIndex + 1];
+    advance = () => { ready(nextMode); start(true); };
+    caption = 'nextMode';
+  } else {
+    advance = () => { ready('hira'); };
+    caption = 'modeMenu';
+  }
+
   if (cleared) effect('clear');
-  const title = cleared ? (final ? 'complete' : 'clear') : 'over';
-  const action = cleared && final ? () => ready(mode) : cleared ? advance : start;
-  const caption = cleared && !final ? 'nextLevel' : cleared ? 'modeMenu' : 'retry';
+  const title = cleared ? (isAllClear ? 'complete' : 'clear') : 'over';
+  const action = cleared ? advance : start;
   overlay('result', () => t(title), () => t('score') + ' ' + score +
     (review ? '\n' + t('review') + '\n' + review : ''), action, caption);
-  if (cleared && !final && !review) {
+  if (cleared && !isAllClear && !review) {
     $('wait').hidden = false;
     $('wait').onclick = () => { clearTimeout(timer); $('wait').hidden = true; };
     timer = setTimeout(advance, 4500);
