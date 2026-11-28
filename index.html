@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101326"><title>Kana Shooter</title><link rel="stylesheet" href="style.css?v=20261128_5"><style>.hud{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;padding:0 0 8px!important;width:100%!important;box-sizing:border-box!important}.counter{min-width:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:4px 6px!important;overflow:hidden!important;white-space:nowrap!important}.counter.level-counter{flex:0 1 78px!important;max-width:88px!important}.counter.hits-counter{flex:0 1 78px!important;max-width:88px!important}.counter.score-counter{flex:1 1 115px!important;max-width:135px!important}.counter.hiscore-counter{flex:1 1 125px!important;max-width:145px!important}.counter span{white-space:nowrap!important;font-size:clamp(9px,1.15vw,12px)!important;margin-right:3px!important}.counter strong{white-space:nowrap!important;font-size:clamp(12px,1.55vw,18px)!important}</style><script defer src="content.js"></script><script defer src="locales.js"></script><script defer src="game.js"></script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101326"><title>Kana Shooter</title><link rel="stylesheet" href="style.css?v=20261128_6"><style>.hud{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;padding:0 0 8px!important;width:100%!important;box-sizing:border-box!important}.counter{min-width:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:4px 6px!important;overflow:hidden!important;white-space:nowrap!important}.counter.level-counter{flex:0 1 78px!important;max-width:88px!important}.counter.hits-counter{flex:0 1 78px!important;max-width:88px!important}.counter.score-counter{flex:1 1 115px!important;max-width:135px!important}.counter.hiscore-counter{flex:1 1 125px!important;max-width:145px!important}.counter span{white-space:nowrap!important;font-size:clamp(9px,1.15vw,12px)!important;margin-right:3px!important}.counter strong{white-space:nowrap!important;font-size:clamp(12px,1.55vw,18px)!important}</style><script defer src="content.js"></script><script defer src="locales.js"></script><script defer src="game.js?v=20261128_6"></script></head><body>
 <audio id="bgm" src="assets/neon-night.mp3" preload="auto" loop></audio>
 <main>
 <header class="marquee">
@@ -60,6 +60,13 @@
 <button id="fire" class="primary"><span class="fire-sight" aria-hidden="true"></span><span data-i18n="fire">Fire</span><kbd data-i18n="space" aria-hidden="true">Space</kbd></button>
 <div class="fire-sub-actions"><button id="save-exit" class="save-exit-btn" data-i18n="saveExit">Save and exit</button></div>
 <p id="message" role="status"></p>
+<div id="review-panel" class="review-panel" hidden>
+  <div class="review-header">
+    <span id="review-title" data-i18n="review">Review</span>
+    <span id="review-count" class="review-count"></span>
+  </div>
+  <div id="review-list" class="review-list"></div>
+</div>
 </section></div>
 <footer data-i18n="controls">Tap a target or use 1–3 or ← →. Enter its reading, then press Space to fire.</footer>
 

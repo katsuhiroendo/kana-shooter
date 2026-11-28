@@ -427,6 +427,7 @@ function ready(newMode) {
   arcade = $('difficulty').value === 'arcade';
   shift = false;
   clearField();
+  if ($('review-panel')) $('review-panel').hidden = true;
   $('ship').hidden = false;
   shipX = 50;
   bank = 0;
@@ -498,6 +499,7 @@ function start(keepFleet = false) {
   launchAfter = [0, .3, .6];
   nextBullet = 3;
   mistakes = new Map();
+  if ($('review-panel')) $('review-panel').hidden = true;
   shift = false;
   queue = words[mode][level].split(' ').map(pair => {
     const [prompt, reading] = pair.split(':');
@@ -715,6 +717,30 @@ function recordClear() {
   };
   save();
 }
+function renderReview() {
+  const panel = $('review-panel');
+  if (!panel) return;
+  if (!mistakes || mistakes.size === 0) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const countEl = $('review-count');
+  if (countEl) countEl.textContent = `(${mistakes.size})`;
+  const titleEl = $('review-title');
+  if (titleEl) titleEl.textContent = t('review');
+  const listEl = $('review-list');
+  if (listEl) {
+    listEl.innerHTML = [...mistakes].map(([q, a]) => `
+      <div class="review-chip">
+        <span class="review-prompt">${q}</span>
+        <span class="review-arrow">→</span>
+        <span class="review-reading">${a}</span>
+      </div>
+    `).join('');
+  }
+}
+
 function finish(cleared) {
   let clearBonus = 0;
   if (cleared) {
@@ -747,8 +773,8 @@ function finish(cleared) {
   const title = cleared ? (isAllClear ? 'complete' : 'clear') : 'over';
   const action = cleared ? advance : start;
   overlay('result', () => t(title), () => t('score') + ' ' + score +
-    (cleared ? ' (BONUS +' + clearBonus + ' PTS! +1 JET)' : '') +
-    (review ? '\n' + t('review') + '\n' + review : ''), action, caption);
+    (cleared ? ' (BONUS +' + clearBonus + ' PTS! +1 JET)' : ''), action, caption);
+  renderReview();
   if (!saved[mode]) saved[mode] = {};
   if (score > (saved[mode].best || 0)) {
     saved[mode].best = score;

@@ -634,3 +634,84 @@ footer{border-color:#ff6b8b;background:linear-gradient(123deg,#c93452 0 2%,#2510
   color: #ff7597;
   text-shadow: 0 0 11px rgba(255, 59, 105, 0.6);
 }
+
+/* Review Panel inside console under Fire button */
+.review-panel {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid #ff496d;
+  border-radius: 6px;
+  background: linear-gradient(150deg, #2b1126, #120b17 55%);
+  box-shadow: inset 0 0 10px rgba(255, 73, 109, 0.2), 0 0 12px rgba(255, 73, 109, 0.25);
+}
+.review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(255, 120, 160, 0.35);
+}
+.review-header span:first-child {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 13px;
+  color: #ff9ebb;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.review-count {
+  font-family: "Black Ops One", ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--gold);
+}
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 155px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #ff496d #190e21;
+}
+.review-list::-webkit-scrollbar {
+  width: 6px;
+}
+.review-list::-webkit-scrollbar-track {
+  background: #190e21;
+  border-radius: 3px;
+}
+.review-list::-webkit-scrollbar-thumb {
+  background: #ff496d;
+  border-radius: 3px;
+}
+.review-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border: 1px solid #753853;
+  border-radius: 4px;
+  background: #1f1021;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.review-prompt {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  color: #fff4f8;
+  font-size: 13px;
+}
+.review-arrow {
+  color: #ff526c;
+  font-weight: 900;
+  margin: 0 6px;
+}
+.review-reading {
+  font-weight: 700;
+  color: #ffe183;
+  font-size: 14px;
+}
