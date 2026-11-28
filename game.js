@@ -12,20 +12,9 @@ function toApiMode(m) {
   return 'kanji';
 }
 
-async function fetchTop3(targetMode = mode) {
-  try {
-    const ticket = currentSession?.ticket || "";
-    const apiM = toApiMode(targetMode);
-    const url = `${JLS_API_ORIGIN}/api/v1/kana-shooter/top3?mode=${apiM}${ticket ? `&ticket=${ticket}` : ""}`;
-    const res = await fetch(url, { headers: { "Accept": "application/json" } });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch { return null; }
-}
-
 async function submitScore(targetMode = mode, targetScore = score, targetLevel = level + 1) {
   try {
-    const ticket = currentSession?.ticket;
+    const ticket = currentSession?.ticket || localStorage.getItem('kana-shooter-sso-ticket');
     if (!ticket || targetScore <= 0) return null;
     const apiM = toApiMode(targetMode);
     const res = await fetch(`${JLS_API_ORIGIN}/api/v1/kana-shooter/scores`, {
@@ -43,16 +32,38 @@ async function submitScore(targetMode = mode, targetScore = score, targetLevel =
   } catch { return null; }
 }
 
+async function fetchTop3(targetMode = mode) {
+  try {
+    const ticket = currentSession?.ticket || localStorage.getItem('kana-shooter-sso-ticket') || "";
+    const apiM = toApiMode(targetMode);
+    const url = `${JLS_API_ORIGIN}/api/v1/kana-shooter/top3?mode=${apiM}${ticket ? `&ticket=${ticket}` : ""}`;
+    const res = await fetch(url, { headers: { "Accept": "application/json" } });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
 async function updateLeaderboard(submit = false) {
   const container = $('arcade-leaderboard');
   if (!container) return;
   const rowsEl = $('leaderboard-rows');
   const myBestEl = $('leaderboard-mybest');
 
+  const myBestScore = Math.max((saved && saved[mode]?.best) || 0, score || 0);
+  const myBestLevel = (saved && saved[mode]?.level) || (level + 1);
+  const playerName = (currentSession?.name || currentSession?.uid || 'YOU');
+
   let data = null;
+  const ticket = currentSession?.ticket || localStorage.getItem('kana-shooter-sso-ticket');
   if (submit && score > 0) {
     data = await submitScore(mode, score, level + 1);
+  } else if (myBestScore > 0 && ticket && !sessionStorage.getItem(`synced-${mode}-${myBestScore}`)) {
+    data = await submitScore(mode, myBestScore, myBestLevel);
+    if (data) {
+      try { sessionStorage.setItem(`synced-${mode}-${myBestScore}`, '1'); } catch {}
+    }
   }
+
   if (!data) {
     data = await fetchTop3(mode);
   }
@@ -61,32 +72,58 @@ async function updateLeaderboard(submit = false) {
   const medals = ['🥇', '🥈', '🥉'];
   const rankLabels = ['1ST', '2ND', '3RD'];
 
-  if (data && data.top3 && data.top3[0]) {
-    studioBest = Math.max(studioBest, data.top3[0].score || 0);
+  // Start with server top3 or empty array
+  let topList = (data && Array.isArray(data.top3)) ? data.top3.map(item => ({ ...item })) : [];
+
+  // Guarantee that the local player's best score is included if they have played!
+  if (myBestScore > 0) {
+    const existingIndex = topList.findIndex(item => item.isMe || item.name === playerName);
+    if (existingIndex >= 0) {
+      if (myBestScore > topList[existingIndex].score) {
+        topList[existingIndex].score = myBestScore;
+        topList[existingIndex].level = myBestLevel;
+      }
+      topList[existingIndex].isMe = true;
+    } else {
+      topList.push({
+        name: playerName,
+        score: myBestScore,
+        level: myBestLevel,
+        isMe: true
+      });
+    }
+  }
+
+  // Sort descending by score
+  topList.sort((a, b) => (b.score || 0) - (a.score || 0));
+
+  if (topList[0]) {
+    studioBest = Math.max(studioBest, topList[0].score || 0);
     update();
   }
 
-  if (!data || !data.top3 || data.top3.length === 0) {
-    rowsEl.innerHTML = [0, 1, 2].map(index => `
-      <div class="sf-row rank-${index + 1} empty">
-        <span class="sf-pos">${rankLabels[index]}</span>
-        <span class="sf-medal">${medals[index]}</span>
-        <span class="sf-name" style="opacity:0.6;">NO RECORD</span>
-        <span class="sf-lvl" style="opacity:0.6;">LV.--</span>
-        <span class="sf-score" style="opacity:0.6;">-----<small>PTS</small></span>
-      </div>
-    `).join('');
-    myBestEl.hidden = true;
-    return;
-  }
+  // Render top 3 positions
+  rowsEl.innerHTML = [0, 1, 2].map(index => {
+    const item = topList[index];
+    const pos = rankLabels[index];
+    const medal = medals[index];
 
-  rowsEl.innerHTML = data.top3.map((item, index) => {
+    if (!item) {
+      return `
+        <div class="sf-row rank-${index + 1} empty">
+          <span class="sf-pos">${pos}</span>
+          <span class="sf-medal">${medal}</span>
+          <span class="sf-name" style="opacity:0.6;">NO RECORD</span>
+          <span class="sf-lvl" style="opacity:0.6;">LV.--</span>
+          <span class="sf-score" style="opacity:0.6;">-----<small>PTS</small></span>
+        </div>
+      `;
+    }
+
     const isMe = Boolean(item.isMe);
-    const pos = rankLabels[index] || `${index + 1}TH`;
-    const medal = medals[index] || '🎖️';
     const cleanScore = String(item.score).padStart(5, '0');
     const cleanLevel = `LV.${String(item.level).padStart(2, '0')}`;
-    const cleanName = (item.name || 'ANON').slice(0, 10).toUpperCase();
+    const cleanName = (item.name || 'ANON').slice(0, 12);
 
     return `
       <div class="sf-row rank-${index + 1} ${isMe ? 'is-me' : ''}">
@@ -99,16 +136,17 @@ async function updateLeaderboard(submit = false) {
     `;
   }).join('');
 
-  if (data.myBest && data.myBest.rank > 3) {
+  // If the player is ranked 4th or lower, show myBest pill below TOP 3
+  const myRank = topList.findIndex(item => item.isMe) + 1;
+  if (myRank > 3) {
     myBestEl.hidden = false;
-    const cleanScore = String(data.myBest.score).padStart(5, '0');
-    const cleanLevel = `LV.${String(data.myBest.level).padStart(2, '0')}`;
-    const myName = (currentSession?.name || 'YOU').slice(0, 10).toUpperCase();
+    const cleanScore = String(myBestScore).padStart(5, '0');
+    const cleanLevel = `LV.${String(myBestLevel).padStart(2, '0')}`;
     myBestEl.innerHTML = `
-      <div class="sf-row my-rank is-me">
-        <span class="sf-pos">${data.myBest.rank}TH</span>
-        <span class="sf-medal">👤</span>
-        <span class="sf-name">${myName} <b class="sf-you">YOUR BEST</b></span>
+      <div class="sf-row my-best is-me">
+        <span class="sf-pos">${myRank}TH</span>
+        <span class="sf-medal">🎖️</span>
+        <span class="sf-name">${playerName.slice(0, 12)} <b class="sf-you">YOU</b></span>
         <span class="sf-lvl">${cleanLevel}</span>
         <span class="sf-score">${cleanScore}<small>PTS</small></span>
       </div>
@@ -307,8 +345,11 @@ function board() {
       if (phase !== 'play' || !selected || answer.length >= 12) return;
       if (light && c !== nextKana) {
         mistakes.set(selected.prompt, selected.reading);
-        setMessage(() => '× ' + t('tryKanaAgain'));
+        score = Math.max(0, score - 50);
+        streak = 0;
+        setMessage(() => '× ' + t('tryKanaAgain') + ' (-50)');
         effect('wrong');
+        update();
         return;
       }
       answer += key.textContent;
@@ -341,7 +382,7 @@ function update() {
       (renderedAnswer !== answer || renderedTarget !== selected || renderedPhase !== phase)) board();
   $('continue-game').hidden = phase !== 'ready' || saved.checkpoint?.version !== 1;
   $('level').textContent = String(level + 1).padStart(2, '0');
-  $('hits').textContent = hits + ' / 10';
+  $('hits').textContent = String(hits).padStart(2, '0');
   $('score').textContent = String(score).padStart(5, '0');
   if ($('high-score')) $('high-score').textContent = String(getHighScore()).padStart(5, '0');
   const reserves = Math.max(0, lives - 1);
@@ -483,6 +524,12 @@ function saveAndExit() {
       setMessage(() => t('saveFailed'));
       return;
     }
+    if (!saved[mode]) saved[mode] = {};
+    if (score > (saved[mode].best || 0)) {
+      saved[mode].best = score;
+      saved[mode].level = level + 1;
+    }
+    save();
     ready(mode);
     setMessage(() => t('gameSaved'));
     $('continue-game').focus();
@@ -660,8 +707,10 @@ function recordClear() {
   const record = saved[mode] || {};
   const isFinal = level >= maxLvl;
   saved[mode] = {
+    ...record,
     next: isFinal ? 0 : Math.max(record.next || 0, level + 1),
     best: Math.max(record.best || 0, score),
+    level: Math.max(record.level || 0, level + 1),
     clearedAll: record.clearedAll || isFinal
   };
   save();
@@ -700,6 +749,15 @@ function finish(cleared) {
   overlay('result', () => t(title), () => t('score') + ' ' + score +
     (cleared ? ' (BONUS +' + clearBonus + ' PTS! +1 JET)' : '') +
     (review ? '\n' + t('review') + '\n' + review : ''), action, caption);
+  if (!saved[mode]) saved[mode] = {};
+  if (score > (saved[mode].best || 0)) {
+    saved[mode].best = score;
+    saved[mode].level = level + 1;
+  }
+  if (cleared) {
+    saved[mode].level = Math.max(saved[mode].level || 1, level + 1);
+  }
+  save();
   updateLeaderboard(score > 0);
   if (cleared && !isAllClear && !review) {
     $('wait').hidden = false;
@@ -879,6 +937,7 @@ async function init() {
       session.ticket = ticketParam;
       try {
         sessionStorage.setItem('kana-shooter-jls-session', JSON.stringify(session));
+        localStorage.setItem('kana-shooter-sso-ticket', ticketParam);
       } catch {}
       params.delete('ticket');
       const newQuery = params.toString();
@@ -896,6 +955,13 @@ async function init() {
     } catch {}
   }
 
+  if (session && !session.ticket) {
+    try {
+      const savedTicket = localStorage.getItem('kana-shooter-sso-ticket');
+      if (savedTicket) session.ticket = savedTicket;
+    } catch {}
+  }
+
   if (!session || !session.uid) {
     const gate = $('jls-auth-gate');
     if (gate) gate.hidden = false;
@@ -910,10 +976,20 @@ async function init() {
   }
 
   currentSession = session;
-  updateLeaderboard(false);
   storageKey = 'kana-shooter-v1:' + session.uid;
   saved = load();
   if (saved.lightMode !== undefined) lightMode = Boolean(saved.lightMode);
+  updateLeaderboard(false);
+
+  // Background sync any saved best scores to JLS server
+  if (session?.ticket) {
+    ['hira', 'kata', 'kanji'].forEach(m => {
+      const best = saved[m]?.best;
+      if (best && best > 0) {
+        submitScore(m, best, saved[m]?.level || 1).catch(() => {});
+      }
+    });
+  }
 
   if (langParam && languages.includes(langParam)) {
     language = langParam;
