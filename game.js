@@ -706,13 +706,15 @@ function placeEnemy(enemy) {
   const destinationX = 19 + enemy.slot * 31;
   const destinationY = enemy.slot === 1 ? 24 : 30;
   const drift = Math.max(0, age - launchDuration);
-  const descent = (arcade ? 2.5 : 1.65) + level * .4;
+  const speedFactor = Math.min(12, Math.sqrt(level) * 1.25);
+  const descent = (arcade ? 2.5 : 1.65) + speedFactor * 0.35;
   enemy.x = 50 + (destinationX - 50) * progress;
   enemy.y = 12 + (destinationY - 12) * progress + drift * descent;
   if (!reducedMotion?.matches) {
     const route = enemyRoutes[enemy.slot];
     const sway = Math.sin(drift * 2 * Math.PI / route.period + route.phase);
-    enemy.x += sway * (route.width + level) * Math.min(1, drift / .5);
+    const swayWidth = Math.min(16, route.width + Math.sqrt(level) * 0.8);
+    enemy.x += sway * swayWidth * Math.min(1, drift / .5);
   }
   enemy.node.disabled = flight < 1;
   enemy.node.style.left = enemy.x + '%';
@@ -741,13 +743,15 @@ function frame(now) {
     $('ship').style.left = shipX + '%';
     $('ship').style.setProperty('--bank', bank + 'deg');
     if (arcade && elapsed >= nextBullet && phase === 'play') {
-      nextBullet = elapsed + 3.1 - level*.4;
+      const bulletInterval = Math.max(0.9, 3.1 - Math.min(10, Math.sqrt(level) * 1.5) * 0.22);
+      nextBullet = elapsed + bulletInterval;
       const active = wave.filter(enemy => !enemy.node.disabled);
       const source = active[Math.floor(Math.random() * active.length)];
       if (source) addBullet(source.x, source.y);
     }
     for (const bullet of bullets) {
-      bullet.y += dt * (25 + level*4);
+      const bulletSpeed = Math.min(65, 25 + Math.sqrt(level) * 4);
+      bullet.y += dt * bulletSpeed;
       bullet.node.style.left = bullet.x+'%';
       bullet.node.style.top = bullet.y+'%';
       const hit = bullet.y > 82 && bullet.y < 94 && Math.abs(bullet.x-shipX) < 4;
